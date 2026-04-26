@@ -1,4 +1,8 @@
 <?php
+/**
+ * Modèle FicheModel
+ * Gère les fiches de frais et le calcul dynamique des montants.
+ */
 require_once 'includes/conn.php';
 
 class FicheModel {
@@ -9,225 +13,174 @@ class FicheModel {
     }
 
     /**
-     * Récupère toutes les fiches d'un visiteur spécifique
+     * Récupère les fiches d'un visiteur avec calcul dynamique du total
      */
-    public function getFichesByVisiteur($idVisiteur) {
-        $sql = "SELECT * FROM fichefrais WHERE idVisiteur = :idVisiteur ORDER BY anneeMois DESC";
+    public function getLesFiches($idVisiteur) {
+        $sql = "SELECT ff.idVisiteur, ff.anneeMois, ff.idEtat, e.libelle as etatLibelle,
+                (SELECT SUM(lff.quantite * f.montant) 
+                 FROM lignefraisforfait lff 
+                 JOIN forfait f ON lff.idForfait = f.id 
+                 WHERE lff.idVisiteur = ff.idVisiteur AND lff.anneeMois = ff.anneeMois) as montantTotal
+                FROM fichefrais ff
+                JOIN etat e ON ff.idEtat = e.id
+                WHERE ff.idVisiteur = :id 
+                ORDER BY ff.anneeMois DESC";
         $stmt = $this->pdo->prepare($sql);
-        $stmt->execute([':idVisiteur' => $idVisiteur]);
+        $stmt->execute([':id' => $idVisiteur]);
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
     /**
-     * Supprime une fiche de frais précise
+     * Récupère une fiche précise
      */
-    public function deleteFiche($idVisiteur, $anneeMois) {
-        $sql = "DELETE FROM fichefrais WHERE idVisiteur = :idVisiteur AND anneeMois = :anneeMois";
+    public function getLaFiche($idVisiteur, $anneeMois) {
+        $sql = "SELECT ff.*, e.libelle as etatLibelle,
+                (SELECT SUM(lff.quantite * f.montant) 
+                 FROM lignefraisforfait lff 
+                 JOIN forfait f ON lff.idForfait = f.id 
+                 WHERE lff.idVisiteur = ff.idVisiteur AND lff.anneeMois = ff.anneeMois) as montantTotal
+                FROM fichefrais ff
+                JOIN etat e ON ff.idEtat = e.id
+                WHERE ff.idVisiteur = :id AND ff.anneeMois = :anneeMois";
         $stmt = $this->pdo->prepare($sql);
-        return $stmt->execute([
-            ':idVisiteur' => $idVisiteur,
-            ':anneeMois' => $anneeMois
-        ]);
+        $stmt->execute([':id' => $idVisiteur, ':anneeMois' => $anneeMois]);
+        $res = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        return !empty($res) ? $res[0] : null;
     }
 
     /**
-     * Récupère une fiche spécifique (pour la modification)
+     * ALIAS pour getLaFiche (Requis par c_comptable.php ligne 93)
      */
     public function getFiche($idVisiteur, $anneeMois) {
-        $sql = "SELECT * FROM fichefrais WHERE idVisiteur = :idVisiteur AND anneeMois = :anneeMois";
-        $stmt = $this->pdo->prepare($sql);
-        $stmt->execute([':idVisiteur' => $idVisiteur, ':anneeMois' => $anneeMois]);
-        $res = $stmt->fetchAll(PDO::FETCH_ASSOC);
-        return !empty($res) ? $res[0] : null;
+        return $this->getLaFiche($idVisiteur, $anneeMois);
     }
 
     /**
-     * Récupère les lignes forfaitisées associées à une fiche
-     */
-    public function getLignesForfait($idVisiteur, $anneeMois) {
-        $sql = "SELECT lff.*, f.libelle, f.montant
-                FROM lignefraisforfait lff
-                JOIN forfait f ON lff.idForfait = f.id
-                WHERE lff.idVisiteur = :idVisiteur AND lff.anneeMois = :anneeMois";
-        $stmt = $this->pdo->prepare($sql);
-        $stmt->execute([':idVisiteur' => $idVisiteur, ':anneeMois' => $anneeMois]);
-        return $stmt->fetchAll(PDO::FETCH_ASSOC);
-    }
-
-    /**
-     * Insère une nouvelle fiche ou met à jour si elle existe déjà (UPSERT)
-     */
-    public function upsertFiche($idVisiteur, $anneeMois, $nbJustificatifs, $forceEtat = 'CR', $chemin = null) {
-        $sql = "INSERT INTO fichefrais (idVisiteur, anneeMois, nbJustificatifs, idEtat, dateModif, cheminJustificatif) 
-                VALUES (:idVisiteur, :anneeMois, :nbJustificatifs, :forceEtat, NOW(), :chemin)
-                ON DUPLICATE KEY UPDATE
-                nbJustificatifs = :nbJustificatifs, 
-                idEtat = :forceEtat, 
-                dateModif = NOW(),
-                cheminJustificatif = IFNULL(:chemin, cheminJustificatif)"; 
-        
-        $stmt = $this->pdo->prepare($sql);
-        return $stmt->execute([
-            ':idVisiteur' => $idVisiteur,
-            ':anneeMois' => $anneeMois,
-            ':nbJustificatifs' => $nbJustificatifs,
-            ':forceEtat' => $forceEtat,
-            ':chemin' => $chemin
-        ]);
-    }
-
-    /**
-     * Insère ou met à jour une ligne de frais au forfait
-     */
-    public function upsertLigneForfait($idVisiteur, $anneeMois, $idForfait, $quantite) {
-        $sql = "INSERT INTO lignefraisforfait (idVisiteur, anneeMois, idForfait, quantite)
-                VALUES (:idVisiteur, :anneeMois, :idForfait, :quantite)
-                ON DUPLICATE KEY UPDATE
-                quantite = :quantite";
-        $stmt = $this->pdo->prepare($sql);
-        return $stmt->execute([
-            ':idVisiteur' => $idVisiteur,
-            ':anneeMois' => $anneeMois,
-            ':idForfait' => $idForfait,
-            ':quantite' => $quantite
-        ]);
-    }
-
-
-    /**
-     * Récupère une fiche spécifique avec le libellé de son état
-     */
-    public function getFicheWithEtat($idVisiteur, $anneeMois) {
-        $sql = "SELECT ff.*, e.libelle as etatLibelle
-                FROM fichefrais ff 
-                JOIN etat e ON ff.idEtat = e.id
-                WHERE ff.idVisiteur = :idVisiteur AND ff.anneeMois = :anneeMois";
-        $stmt = $this->pdo->prepare($sql);
-        $stmt->execute([':idVisiteur' => $idVisiteur, ':anneeMois' => $anneeMois]);
-        $res = $stmt->fetchAll(PDO::FETCH_ASSOC);
-        
-        return !empty($res) ? $res[0] : null;
-    }
-
-
-    /**
-     * Clôture toutes les fiches actuellement à l'état "Remboursée" (RB -> CL)
-     * Retourne le nombre de fiches modifiées.
-     */
-    public function cloturerFichesRemboursees() {
-        $sql = "UPDATE fichefrais SET idEtat = 'CL', dateModif = NOW() WHERE idEtat = 'RB'";
-        $stmt = $this->pdo->prepare($sql);
-        $stmt->execute();
-        return $stmt->rowCount();
-    }
-
-    /**
-     * Récupère la liste des fiches remboursées (en attente d'archivage)
-     */
-    public function getFichesRemboursees() {
-        $sql = "SELECT ff.idVisiteur, ff.anneeMois, ff.montantValide, v.nom, v.prenom 
-                FROM fichefrais ff 
-                JOIN visiteur v ON ff.idVisiteur = v.id 
-                WHERE ff.idEtat = 'RB' 
-                ORDER BY ff.anneeMois ASC, v.nom ASC";
-        $stmt = $this->pdo->prepare($sql);
-        $stmt->execute();
-        return $stmt->fetchAll(PDO::FETCH_ASSOC);
-    }
-
-
-    /**
-     * Récupère tous les mois disponibles pour un visiteur donné
+     * Récupère les mois des fiches d'un visiteur
      */
     public function getMoisFichesByVisiteur($idVisiteur) {
-        $sql = "SELECT anneeMois FROM fichefrais WHERE idVisiteur = :idVisiteur ORDER BY anneeMois DESC";
+        $sql = "SELECT anneeMois FROM fichefrais 
+                WHERE idVisiteur = :id 
+                ORDER BY anneeMois DESC";
         $stmt = $this->pdo->prepare($sql);
-        $stmt->execute([':idVisiteur' => $idVisiteur]);
+        $stmt->execute([':id' => $idVisiteur]);
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
     /**
-     * Met à jour l'état et le nombre de justificatifs d'une fiche
+     * Met à jour l'état d'une fiche
      */
-    public function updateFicheEtatJustificatifs($idVisiteur, $anneeMois, $idEtat, $nbJustificatifs) {
-        $sql = "UPDATE fichefrais SET idEtat = :idEtat, nbJustificatifs = :nbJust, dateModif = NOW() 
-                WHERE idVisiteur = :idVisiteur AND anneeMois = :anneeMois";
+    public function majEtatFiche($idVisiteur, $anneeMois, $idEtat) {
+        $sql = "UPDATE fichefrais SET idEtat = :idEtat, dateModif = NOW() 
+                WHERE idVisiteur = :id AND anneeMois = :anneeMois";
         $stmt = $this->pdo->prepare($sql);
         return $stmt->execute([
-            ':idEtat' => $idEtat, 
-            ':nbJust' => $nbJustificatifs, 
-            ':idVisiteur' => $idVisiteur, 
+            ':idEtat' => $idEtat,
+            ':id' => $idVisiteur,
             ':anneeMois' => $anneeMois
         ]);
     }
 
     /**
- * Passe TOUTES les fiches "Validées" (VA) en "Remboursées" (RB)
- * Version Option B : Sans filtre de date pour les tests
- */
-public function mettreEnPaiementFiches() {
-    // 1. La requête simplifiée sans le marqueur :moisActuel
-    $sql = "UPDATE fichefrais
-            SET idEtat = 'RB', dateModif = NOW()
-            WHERE idEtat = 'VA'";
-            
-    $stmt = $this->pdo->prepare($sql);
-    
-    // 2. L'exécution SANS tableau de paramètres car il n'y a plus de ":" dans le SQL
-    $stmt->execute(); 
-    
-    return $stmt->rowCount();
-}
+     * Supprime une fiche
+     */
+    public function deleteFiche($idVisiteur, $anneeMois) {
+        $sql = "DELETE FROM fichefrais WHERE idVisiteur = :id AND anneeMois = :anneeMois";
+        $stmt = $this->pdo->prepare($sql);
+        return $stmt->execute([':id' => $idVisiteur, ':anneeMois' => $anneeMois]);
+    }
 
     /**
-     * Récupère toutes les fiches actuellement à l'état "Validée" (VA)
+     * Crée une nouvelle fiche
+     */
+    public function createFiche($idVisiteur, $anneeMois) {
+        $sqlFiche = "INSERT INTO fichefrais (idVisiteur, anneeMois, nbJustificatifs, idEtat, dateModif) 
+                     VALUES (:id, :anneeMois, 0, 'CR', NOW())";
+        $stmt = $this->pdo->prepare($sqlFiche);
+        $stmt->execute([':id' => $idVisiteur, ':anneeMois' => $anneeMois]);
+
+        $forfaits = ['ETP', 'KM', 'NUI', 'REP'];
+        foreach ($forfaits as $f) {
+            $sqlLigne = "INSERT INTO lignefraisforfait (idVisiteur, anneeMois, idForfait, quantite) 
+                         VALUES (:id, :anneeMois, :idF, 0)";
+            $stmtL = $this->pdo->prepare($sqlLigne);
+            $stmtL->execute([':id' => $idVisiteur, ':anneeMois' => $anneeMois, ':idF' => $f]);
+        }
+    }
+
+    /**
+     * Récupère les lignes de forfait
+     */
+    public function getLesLignesForfait($idVisiteur, $anneeMois) {
+        $sql = "SELECT * FROM lignefraisforfait WHERE idVisiteur = :id AND anneeMois = :anneeMois";
+        $stmt = $this->pdo->prepare($sql);
+        $stmt->execute([':id' => $idVisiteur, ':anneeMois' => $anneeMois]);
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    /**
+     * ALIAS pour getLesLignesForfait (Requis par c_comptable.php ligne 97)
+     */
+    public function getLignesForfait($idVisiteur, $anneeMois) {
+        return $this->getLesLignesForfait($idVisiteur, $anneeMois);
+    }
+
+    /**
+     * Met à jour les quantités
+     */
+    public function majLignesForfait($idVisiteur, $anneeMois, $lesFrais) {
+        foreach ($lesFrais as $idForfait => $quantite) {
+            $sql = "UPDATE lignefraisforfait SET quantite = :q 
+                    WHERE idVisiteur = :id AND anneeMois = :am AND idForfait = :idF";
+            $stmt = $this->pdo->prepare($sql);
+            $stmt->execute([':q' => $quantite, ':id' => $idVisiteur, ':am' => $anneeMois, ':idF' => $idForfait]);
+        }
+    }
+
+    /**
+     * Récupère les fiches VALIDÉES avec calcul du montant
      */
     public function getFichesValidees() {
-        $sql = "SELECT ff.idVisiteur, ff.anneeMois, ff.montantValide, v.nom, v.prenom 
-                FROM fichefrais ff 
-                JOIN visiteur v ON ff.idVisiteur = v.id 
-                WHERE ff.idEtat = 'VA' 
-                ORDER BY ff.anneeMois ASC, v.nom ASC";
+        $sql = "SELECT ff.idVisiteur, ff.anneeMois, v.nom, v.prenom,
+                (SELECT SUM(lff.quantite * f.montant) 
+                 FROM lignefraisforfait lff 
+                 JOIN forfait f ON lff.idForfait = f.id 
+                 WHERE lff.idVisiteur = ff.idVisiteur AND lff.anneeMois = ff.anneeMois) as montantTotal
+                FROM fichefrais ff
+                JOIN visiteur v ON ff.idVisiteur = v.id
+                WHERE ff.idEtat = 'VA'
+                ORDER BY ff.anneeMois DESC";
         $stmt = $this->pdo->prepare($sql);
         $stmt->execute();
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
+    /**
+     * Récupère les fiches REMBOURSÉES
+     */
+    public function getFichesRemboursees() {
+        $sql = "SELECT ff.idVisiteur, ff.anneeMois, v.nom, v.prenom,
+                (SELECT SUM(lff.quantite * f.montant) 
+                 FROM lignefraisforfait lff 
+                 JOIN forfait f ON lff.idForfait = f.id 
+                 WHERE lff.idVisiteur = ff.idVisiteur AND lff.anneeMois = ff.anneeMois) as montantTotal
+                FROM fichefrais ff
+                JOIN visiteur v ON ff.idVisiteur = v.id
+                WHERE ff.idEtat = 'RB'
+                ORDER BY ff.anneeMois DESC";
+        $stmt = $this->pdo->prepare($sql);
+        $stmt->execute();
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
 
     /**
-     * Clôture automatiquement les fiches "En cours" (CR) des mois précédents
-     * Clôture uniquement les fiches "En cours" (CR) des mois précédents.
-     * On laisse les fiches "Non Valides" (NV) accessibles pour correction.
+     * Clôture automatique des fiches des mois précédents
      */
     public function cloturerFichesMoisPrecedents() {
-        $moisActuel = date('Ym');
-        
-        // On ne cible que 'CR'. Si c'est 'NV', on laisse le visiteur modifier.
-        $sql = "UPDATE fichefrais
-                SET idEtat = 'CL', dateModif = NOW()
-                WHERE idEtat = 'CR' AND anneeMois < :moisActuel";
-                
+        $moisPrecedent = date('Ym', strtotime('-1 month'));
+        $sql = "UPDATE fichefrais SET idEtat = 'CL', dateModif = NOW() 
+                WHERE anneeMois <= :mois AND idEtat = 'CR'";
         $stmt = $this->pdo->prepare($sql);
-        $stmt->execute([':moisActuel' => $moisActuel]);
+        return $stmt->execute([':mois' => $moisPrecedent]);
     }
-
-    /**
-     * Met à jour uniquement la liste des justificatifs d'une fiche
-     */
-    public function updateJustificatifsFiche($idVisiteur, $anneeMois, $nbJust, $listeChemins) {
-        $sql = "UPDATE fichefrais 
-                SET nbJustificatifs = :nbJust, 
-                    cheminJustificatif = :liste, 
-                    dateModif = NOW() 
-                WHERE idVisiteur = :idV AND anneeMois = :mois";
-        $stmt = $this->pdo->prepare($sql);
-        return $stmt->execute([
-            ':nbJust' => $nbJust,
-            ':liste' => $listeChemins,
-            ':idV' => $idVisiteur,
-            ':mois' => $anneeMois
-        ]);
-    }
-
 }
-?>

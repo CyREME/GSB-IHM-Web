@@ -1,12 +1,15 @@
 <div class="container-lg mt-2">
     <h1 style="text-align: center; margin-bottom: 25px;">Espace Comptable</h1>
 
-    <?php if (isset($_GET['success'])): ?>
+    <?php 
+    // Affichage des messages de succès
+    if (isset($_GET['success'])): 
+    ?>
         <div style='background-color: var(--color-success); color: white; padding: 15px; border-radius: var(--border-radius-md); box-shadow: var(--box-shadow); text-align: center; margin-bottom: 20px;'>
             <?php if ($_GET['success'] === 'fiche'): ?>
                 <strong>Succès :</strong> La fiche a bien été mise à jour !
             <?php elseif ($_GET['success'] === 'paiement'): ?>
-                <strong>Succès :</strong> <?= htmlspecialchars($_GET['nb']) ?> fiche(s) validée(s) ont bien été mises en paiement (Remboursées).
+                <strong>Succès :</strong> <?= htmlspecialchars($_GET['nb'] ?? '0') ?> fiche(s) validée(s) ont bien été mises en paiement (Remboursées).
             <?php endif; ?>
         </div>
     <?php endif; ?>
@@ -127,7 +130,7 @@
                         <?php if ($moisSel >= date('Ym')): ?>
                             <i class="fas fa-info-circle"></i> ⏳ <strong>Action impossible :</strong> Cette fiche concerne le mois en cours. Vous ne pourrez la valider qu'à partir du 10 du mois prochain.
                         <?php elseif (date('d') < 10 || date('d') > 20): ?>
-                            <i class="fas fa-exclamation-triangle"></i> ⏳ <strong>Hors délai :</strong> La validation des fiches n'est autorisée qu'entre le 10 et le 20 de chaque mois (nous sommes le <?= date('d') ?>).
+                            <i class="fas fa-exclamation-triangle"></i> ⏳ <strong>Hors délai :</strong> La validation n'est autorisée qu'entre le 10 et le 20 du mois.
                         <?php endif; ?>
                     </div>
                 <?php endif; ?>
@@ -142,21 +145,20 @@
 
     <div class="card" style="background-color: var(--color-background); border: 1px dashed var(--color-border); text-align: center; margin-bottom: 20px;">
         <h3 style="color: #555; margin-bottom: 15px;">Action globale</h3>
-        <p style="color: #666; margin-bottom: 20px;">Permet de passer toutes les fiches actuellement "Validées" en état "Remboursé" (Mise en paiement).</p>
+        <p style="color: #666; margin-bottom: 20px;">Permet de passer toutes les fiches actuellement "Validées" en état "Remboursé".</p>
         
         <form method="post" action="index.php?uc=comptable&action=mettreEnPaiement">
             <input type="hidden" name="csrf_token" value="<?= $_SESSION['csrf_token'] ?>">
             
             <?php if (!$peutMettreEnPaiement): ?>
                 <div style="color: var(--color-danger); font-weight: 600; margin-top: 10px;">
-                    ⏳ Bloqué : La mise en paiement ne s'effectue qu'à partir du 20 du mois. (Aujourd'hui : le <?= date('d') ?>)
+                    ⏳ Bloqué : La mise en paiement s'effectue à partir du 20 du mois.
                 </div>
             <?php else: ?>
-                <button type="submit" class="btn btn-success" style="padding: 12px 25px; font-size: 1.1rem; box-shadow: var(--box-shadow-light);" onclick="return confirm('Procéder à la mise en paiement de toutes les fiches validées ?');">
+                <button type="submit" class="btn btn-success" style="padding: 12px 25px; font-size: 1.1rem;" onclick="return confirm('Procéder à la mise en paiement globale ?');">
                     💳 Mettre en paiement toutes les fiches validées
                 </button>
             <?php endif; ?>
-            
         </form>
     </div>
 
@@ -165,7 +167,7 @@
         
         <?php if (empty($fichesValidees)): ?>
             <div class="text-center p-3" style="background-color: var(--color-background); border-radius: 8px; color: #666;">
-                <p>Aucune fiche n'est actuellement à l'état "Validée" en attente de paiement.</p>
+                <p>Aucune fiche n'est actuellement à l'état "Validée".</p>
             </div>
         <?php else: ?>
             <div class="table-responsive">
@@ -174,7 +176,7 @@
                         <tr>
                             <th>Visiteur</th>
                             <th class="text-center">Mois</th>
-                            <th class="text-center">Montant validé</th>
+                            <th class="text-center">Montant calculé</th>
                             <th class="text-center">Action</th>
                         </tr>
                     </thead>
@@ -187,7 +189,10 @@
                             <td class="text-center"><?= $moisAffiche ?></td>
                             <td class="text-center">
                                 <strong style="color: var(--color-primary);">
-                                    <?= ($fv['montantValide'] !== null) ? htmlspecialchars($fv['montantValide']) . ' €' : '0.00 €' ?>
+                                    <?php 
+                                    // CORRECTION LIGNE 190 : On utilise montantTotal calculé dynamiquement par le Model
+                                    echo htmlspecialchars($fv['montantTotal'] ?? '0.00') . ' €'; 
+                                    ?>
                                 </strong>
                             </td>
                             <td class="text-center">
@@ -203,34 +208,32 @@
 </div>
 
 <script>
-
-document.querySelector('form[action*="validerFraisSend"]').addEventListener('submit', function(e) {
-    e.preventDefault(); // Empêche le rechargement de la page
-    
-    const formData = new FormData(this);
-    const btn = this.querySelector('button[type="submit"]');
-    const originalText = btn.innerHTML;
-    
-    btn.innerHTML = "⏳ Enregistrement...";
-    btn.disabled = true;
-
-    fetch(this.action, {
-        method: 'POST',
-        body: formData
-    })
-    .then(response => {
-        // On considère que si le serveur répond, c'est gagné pour la démo
-        btn.innerHTML = "✅ Enregistré !";
-        btn.style.backgroundColor = "var(--color-success)";
+// Logique AJAX pour la validation
+const formValide = document.querySelector('form[action*="validerFraisSend"]');
+if(formValide) {
+    formValide.addEventListener('submit', function(e) {
+        e.preventDefault();
+        const formData = new FormData(this);
+        const btn = this.querySelector('button[type="submit"]');
+        const originalText = btn.innerHTML;
         
-        // On remet le bouton normal après 2 secondes
-        setTimeout(() => {
-            btn.innerHTML = originalText;
-            btn.style.backgroundColor = "";
-            btn.disabled = false;
-        }, 2000);
-    })
-    .catch(error => alert("Erreur de connexion"));
-});
+        btn.innerHTML = "⏳ Enregistrement...";
+        btn.disabled = true;
 
+        fetch(this.action, {
+            method: 'POST',
+            body: formData
+        })
+        .then(response => {
+            btn.innerHTML = "✅ Enregistré !";
+            btn.style.backgroundColor = "var(--color-success)";
+            setTimeout(() => {
+                btn.innerHTML = originalText;
+                btn.style.backgroundColor = "";
+                btn.disabled = false;
+            }, 2000);
+        })
+        .catch(error => alert("Erreur de connexion."));
+    });
+}
 </script>
