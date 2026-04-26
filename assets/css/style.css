@@ -1,167 +1,137 @@
-/*
- * Fichier de style complet pour GSB
- * Ergonomie : Interface fixe "Single Page View"
- */
-
-/* --- VARIABLES & THEME --- */
+/* --- GSB CORE DESIGN SYSTEM (SaaS Style) --- */
 :root {
-  --color-primary: #0056b3;
-  --color-primary-darker: #004494;
-  --color-success: #198754;
-  --color-danger: #dc3545;
-  --color-warning: #ffc107;
-  --color-text: #333;
-  --color-text-light: #fff;
-  --color-background: #f4f7f6;
-  --color-white: #fff;
-  --color-border: #ddd;
-  
-  --font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
-  --border-radius-md: 8px;
-  --box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
-  --transition-speed: 0.3s;
+    --bg-app: #f1f5f9;
+    --card-bg: #ffffff;
+    --text-main: #0f172a;
+    --text-muted: #64748b;
+    --border-color: #e2e8f0;
+    --radius: 16px;
+    --shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1);
+    --primary: #0056b3;
+    --danger: #dc2626;
+    --success: #10b981;
+    --warning: #f59e0b;
 }
 
-/* --- RESET & STRUCTURE FIXE --- */
+body.role-C { --primary: #0d9488; }
+body.role-A { --primary: #4f46e5; }
+
+/* --- STRUCTURE PRINCIPALE --- */
 * { margin: 0; padding: 0; box-sizing: border-box; }
 
-body { 
-    font-family: var(--font-family); 
-    background-color: var(--color-background); 
-    color: var(--color-text);
-    height: 100vh; /* Fixe la hauteur à la taille de l'écran */
-    width: 100vw;
-    overflow: hidden; /* Empêche le scroll de la page entière */
+body {
+    font-family: 'Inter', system-ui, sans-serif;
+    background-color: var(--bg-app);
+    height: 100vh;
+    overflow: hidden;
     display: flex;
     flex-direction: column;
 }
 
-/* --- HEADER COMPACT (60px) --- */
 header {
-  background: var(--color-white);
-  padding: 0 20px;
-  box-shadow: 0 1px 3px rgba(0,0,0,0.1);
-  height: 60px;
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-}
-
-.header-content {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  width: 100%;
-}
-
-.header-left, .header-center, .header-right { flex: 1; }
-.header-center { text-align: center; }
-.header-right { display: flex; justify-content: flex-end; align-items: center; gap: 15px; }
-
-header .logo img { height: 40px; vertical-align: middle; }
-
-/* --- CONTENEUR PRINCIPAL DYNAMIQUE --- */
-main.container {
-    flex-grow: 1; /* Prend tout l'espace entre le header et le bas */
-    height: calc(100vh - 60px); 
+    height: 65px;
+    background: var(--card-bg);
+    border-bottom: 1px solid var(--border-color);
+    padding: 0 2rem;
+    flex-shrink: 0;
     display: flex;
-    flex-direction: column;
-    padding: 15px;
-    max-width: 1200px;
-    margin: 0 auto;
-    width: 100%;
-}
-
-/* --- CARD COMPACTE --- */
-.card {
-    background: var(--color-white);
-    padding: 15px;
-    border-radius: var(--border-radius-md);
-    box-shadow: var(--box-shadow);
-    margin-bottom: 10px;
-    flex-shrink: 0; /* Empêche les formulaires de se ratatiner */
-}
-
-h2, h3 { margin-bottom: 10px; color: var(--color-primary); font-size: 1.1rem; }
-
-/* --- TABLEAUX AVEC SCROLL INTERNE --- */
-.table-responsive {
-    flex-grow: 1; /* Le tableau utilise l'espace restant pour scroller */
-    overflow-y: auto; /* Active le scroll uniquement ici */
-    background: var(--color-white);
-    border-radius: var(--border-radius-md);
-    border: 1px solid var(--color-border);
-}
-
-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
-
-/* Rend l'en-tête du tableau toujours visible lors du scroll */
-table thead { 
-    position: sticky; 
-    top: 0; 
-    background-color: var(--color-primary); 
-    color: var(--color-white); 
-    z-index: 10; 
-}
-
-table th, table td { padding: 8px 12px; text-align: left; border-bottom: 1px solid #eee; }
-table tbody tr:nth-child(even) { background-color: #fafafa; }
-table tbody tr:hover { background-color: #f1f1f1; }
-
-/* --- FORMULAIRES EN GRILLE --- */
-.form-grid {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr); /* 3 colonnes pour réduire la hauteur */
-    gap: 10px;
-}
-
-.form-group { margin-bottom: 5px; }
-label { display: block; margin-bottom: 3px; font-weight: 500; font-size: 0.85rem; color: #555; }
-
-input[type="text"], input[type="password"], input[type="number"], input[type="date"], select {
-  width: 100%; padding: 6px 10px; border: 1px solid var(--color-border);
-  border-radius: 4px; font-size: 0.9rem;
-}
-
-/* --- BOUTONS --- */
-.btn, button, input[type="submit"] {
-  display: inline-block; padding: 8px 16px; border: none; border-radius: 4px;
-  color: var(--color-white); font-size: 0.9rem; font-weight: 500; cursor: pointer;
-  transition: all 0.2s ease;
-}
-
-.btn-primary { background-color: var(--color-primary); }
-.btn-success { background-color: var(--color-success); }
-.btn-danger { background-color: var(--color-danger); }
-.btn-warning { background-color: var(--color-warning); color: #333; }
-
-.btn:hover { transform: translateY(-1px); filter: brightness(92%); }
-
-/* --- GESTION DES MINIATURES --- */
-.zone-upload-justificatifs {
-    display: flex;
-    gap: 10px;
-    flex-wrap: wrap;
-    border: 1px solid var(--color-border);
-    padding: 10px;
-    border-radius: var(--border-radius-md);
-    background: #fafafa;
     align-items: center;
 }
 
-.miniature-container {
-    position: relative;
-    width: 60px; /* Plus petit pour l'ergonomie */
-    height: 60px;
+main.container {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    padding: 1.5rem 2rem;
+    max-width: 1400px;
+    margin: 0 auto;
+    width: 100%;
+    overflow: hidden;
 }
 
-.miniature-container img {
-    width: 100%; height: 100%; object-fit: cover;
-    border-radius: 4px; border: 1px solid var(--color-primary);
+/* --- COMPOSANT CARD SAAS --- */
+.card-saas {
+    background: var(--card-bg);
+    border-radius: var(--radius);
+    border: 1px solid var(--border-color);
+    box-shadow: var(--shadow);
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: 100%;
 }
 
-.btn-suppr-miniature {
-    position: absolute; top: -5px; right: -5px;
-    background: var(--color-danger); width: 18px; height: 18px;
-    font-size: 12px; border-radius: 50%; color: white;
+.card-saas-header {
+    padding: 1.25rem 2rem;
+    border-bottom: 1px solid var(--border-color);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-shrink: 0;
 }
+
+.card-saas-body {
+    padding: 2rem;
+    overflow-y: auto;
+    flex: 1;
+}
+
+/* --- SYSTÈME DE POP-UP (MODAL) --- */
+#gsb-modal-overlay {
+    position: fixed;
+    top: 0; left: 0; width: 100%; height: 100%;
+    background: rgba(15, 23, 42, 0.7);
+    backdrop-filter: blur(4px);
+    display: none;
+    justify-content: center;
+    align-items: center;
+    z-index: 9999;
+}
+
+#gsb-modal {
+    background: white; width: 90%; max-width: 500px;
+    border-radius: 20px; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.3);
+    overflow: hidden; transform: translateY(20px); transition: transform 0.3s ease;
+}
+
+.modal-header {
+    padding: 1.5rem; color: white; font-weight: 800;
+    display: flex; align-items: center; gap: 15px; font-size: 1.2rem;
+}
+
+/* CORRECTION : Cercle blanc pour visibilité maximale de la croix */
+#modal-icon {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 36px; height: 36px; border-radius: 50%;
+    background: white;
+    font-size: 1.3rem; font-weight: 900;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+}
+
+.modal-danger #modal-icon { color: var(--danger); }
+.modal-success #modal-icon { color: var(--success); }
+.modal-warning #modal-icon { color: var(--warning); }
+
+.modal-body { padding: 2.5rem 2rem; font-size: 1rem; line-height: 1.6; color: var(--text-main); text-align: center; }
+.modal-footer { padding: 1rem 2rem 2rem; text-align: center; }
+
+.modal-danger .modal-header { background: var(--danger); }
+.modal-success .modal-header { background: var(--success); }
+.modal-warning .modal-header { background: var(--warning); }
+
+/* --- TABLEAUX MODERNES --- */
+table { width: 100%; border-collapse: collapse; }
+thead th {
+    text-align: left; padding: 12px 15px; background: #f8fafc;
+    color: var(--text-muted); font-size: 0.75rem; text-transform: uppercase;
+    font-weight: 700; border-bottom: 2px solid var(--border-color);
+}
+tbody td { padding: 15px; border-bottom: 1px solid var(--border-color); font-size: 0.9rem; }
+tbody tr:hover { background-color: #f8fafc; }
+
+/* --- BOUTONS --- */
+.btn-main { background: var(--primary); color: white; padding: 0.8rem 2rem; border-radius: 12px; font-weight: 700; border: none; cursor: pointer; transition: all 0.2s; display: inline-flex; align-items: center; justify-content: center; gap: 10px; text-decoration: none; }
+.btn-main:hover { transform: translateY(-2px); filter: brightness(1.1); }
+.badge-etat { padding: 4px 12px; border-radius: 20px; font-size: 0.75rem; font-weight: 800; }
+/* Remplacez la ligne existante par celle-ci : */
+input[type="number"], input[type="text"], input[type="password"] { width: 100%; padding: 0.8rem 1rem; border: 2px solid var(--border-color); border-radius: 10px; font-size: 1rem; font-weight: 600; }

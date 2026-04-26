@@ -1,4 +1,5 @@
 <?php
+// Sécurité : Réservé au comptable
 if ($_SESSION['role'] !== 'C') {
     header('Location: index.php');
     exit();
@@ -11,9 +12,9 @@ $modeleVisiteur = new VisiteurModel();
 $modeleFiche = new FicheModel();
 
 // === ZONE DE TEST : SIMULATION DE DATE ===
-// Commentez la ligne réelle et décommentez la simulation pour vos tests
+// Le comptable ne peut valider qu'entre le 10 et le 20, et payer après le 20.
 // $jourActuel = (int)date('d');
-$jourActuel = 25;
+$jourActuel = 25; // Modifiez cette valeur pour tester les différents comportements
 // =========================================
 
 $action = isset($_REQUEST['action']) ? $_REQUEST['action'] : 'voirTableauBord';
@@ -21,17 +22,19 @@ $action = isset($_REQUEST['action']) ? $_REQUEST['action'] : 'voirTableauBord';
 switch ($action) {
     
     case 'validerFraisSend':
-        
+        $idV = $_POST['idVisiteur'] ?? '';
+        $mois = $_POST['anneeMois'] ?? '';
+
         if ($jourActuel < 10 || $jourActuel > 20) {
-            die("<div class='container mt-3'><h3 style='color:red;'>Hors délai : La validation n'est possible qu'entre le 10 et le 20 du mois.</h3></div>");
+            header("Location: index.php?uc=comptable&action=voirTableauBord&err=hors_delai_val&lstVisiteur=$idV&lstMois=$mois");
+            exit();
         }
 
         if (!isset($_POST['csrf_token']) || $_POST['csrf_token'] !== $_SESSION['csrf_token']) {
-            die("<div class='container mt-3'><h3 style='color:red;'>Erreur CSRF.</h3></div>");
+            header("Location: index.php?uc=comptable&action=voirTableauBord&err=csrf");
+            exit();
         }
 
-        $idV = $_POST['idVisiteur'];
-        $mois = $_POST['anneeMois'];
         $situation = $_POST['situation'];
         $nbJust = $_POST['nbJustificatifs'];
         
@@ -40,41 +43,38 @@ switch ($action) {
             'ETP' => $_POST['etape'], 'KM'  => $_POST['km']
         ];
 
-        // 1. Mise à jour de la fiche globale via le modèle
+        // Mise à jour
         $modeleFiche->updateFicheEtatJustificatifs($idV, $mois, $situation, $nbJust);
-
-        // 2. Mise à jour des montants forfaitisés
         foreach ($lesFrais as $idF => $qte) {
             $modeleFiche->upsertLigneForfait($idV, $mois, $idF, $qte);
         }
 
-        // On redirige avec un paramètre de succès et on garde la sélection en mémoire
-        header("Location: index.php?uc=comptable&action=voirTableauBord&success=fiche&lstVisiteur=$idV&lstMois=$mois");
+        header("Location: index.php?uc=comptable&action=voirTableauBord&success=fiche_validee&lstVisiteur=$idV&lstMois=$mois");
         exit();
         break;
 
     case 'mettreEnPaiement':
 
         if ($jourActuel < 20) {
-            die("<div class='container mt-3'><h3 style='color:red;'>Hors délai : La mise en paiement n'est possible qu'à partir du 20 du mois.</h3></div>");
+            header("Location: index.php?uc=comptable&action=voirTableauBord&err=hors_delai_paiement");
+            exit();
         }
 
         if (!isset($_POST['csrf_token']) || $_POST['csrf_token'] !== $_SESSION['csrf_token']) {
-            die("<div class='container mt-3'><h3 style='color:red;'>Erreur CSRF.</h3></div>");
+            header("Location: index.php?uc=comptable&action=voirTableauBord&err=csrf");
+            exit();
         }
 
         $nbFiches = $modeleFiche->mettreEnPaiementFiches();
-        header("Location: index.php?uc=comptable&action=voirTableauBord&success=paiement&nb=$nbFiches");
+        header("Location: index.php?uc=comptable&action=voirTableauBord&success=paiement_ok&nb=$nbFiches");
         exit();
         break;
 
     case 'voirTableauBord':
     default:
-        // --- PRÉPARATION DES DONNÉES POUR LA VUE ---
         $lesVisiteurs = $modeleVisiteur->getVisiteursAvecFiches();
-        $fichesValidees = $modeleFiche->getFichesValidees();
+        $fichesValidees = $modeleFiche->getFichesValidees(); // Pour le tableau du bas
         
-        // Maintien des sélections du formulaire
         $idVisiteurSel = isset($_REQUEST['lstVisiteur']) ? $_REQUEST['lstVisiteur'] : null;
         $moisSel = isset($_REQUEST['lstMois']) ? $_REQUEST['lstMois'] : null;
         
@@ -85,7 +85,7 @@ switch ($action) {
         if ($idVisiteurSel) {
             $lesMois = $modeleFiche->getMoisFichesByVisiteur($idVisiteurSel);
             if (!$moisSel && !empty($lesMois)) {
-                $moisSel = $lesMois[0]['anneeMois']; // Sélectionne le mois le plus récent par défaut
+                $moisSel = $lesMois[0]['anneeMois']; 
             }
         }
 
@@ -107,22 +107,12 @@ switch ($action) {
             }
         }
 
-        // --- CALCUL DES DROITS TEMPORELS ---
+        #$moisActuelDb = date('Ym'); // En production
+        $moisActuelDb = 202605; // Simulation
 
-        #$moisActuelDb = date('Ym'); // ex: 202604
-        $moisActuelDb = 202605; // Simulation pour tests
-
-        // Autorisation de validation :
-        // 1. On est entre le 10 et le 20
-        // 2. La fiche sélectionnée est d'un mois strictement inférieur au mois actuel
         $peutValider = ($jourActuel >= 10 && $jourActuel <= 20 && $moisSel < $moisActuelDb);
-
-        // Autorisation de mise en paiement :
-        // 1. On est le 20 ou plus
-        // (Le filtrage des fiches VA se fera par le mois dans la requête SQL)
         $peutMettreEnPaiement = ($jourActuel >= 20);
 
-        // --- APPEL DE LA VUE ---
         include 'vues/comptable/v_tableau_bord.php';
         break;
 }

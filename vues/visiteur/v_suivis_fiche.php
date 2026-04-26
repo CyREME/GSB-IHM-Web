@@ -1,98 +1,64 @@
 <?php 
 /**
- * Vue : Suivi détaillé d'une fiche (Visiteur)
- * Logique : Affichage du montant de remboursement validé par le comptable.
+ * Vue : Suivi détaillé SaaS
+ * Logique : Utilisation du montantTotal calculé dynamiquement
  */
 if (isset($erreur)): 
 ?>
-    <div class='container mt-3'>
-        <div class='card text-center text-danger' style='font-weight: bold;'>
-            <?= htmlspecialchars($erreur) ?>
-        </div>
+    <div class="card-saas" style="border-color: var(--color-danger); text-align: center; padding: 2rem;">
+        <h3 style="color: var(--color-danger);">⚠️ <?= htmlspecialchars($erreur) ?></h3>
+        <a href="index.php" class="btn-main" style="margin-top: 1rem; display: inline-flex;">Retour à l'accueil</a>
     </div>
 <?php else: ?>
-    <div class="container-lg mt-3">
-        <div class="card">
-            
-            <div class="d-flex justify-between align-center mb-3">
-                <h2 style="margin: 0;">Suivi de la fiche de frais</h2>
+    <div class="card-saas">
+        <div class="card-saas-header">
+            <h2 style="margin: 0; font-size: 1.1rem; font-weight: 800;">🔍 Détail de la fiche : <span style="color: var(--primary);"><?= htmlspecialchars($moisAffichage) ?></span></h2>
+            <div class="badge-etat" style="background: var(--primary); color: white; padding: 5px 15px; border-radius: 8px; font-size: 0.8rem; font-weight: 700;">
+                <?= htmlspecialchars($laFiche['etatLibelle']) ?>
             </div>
+        </div>
 
-            <div class="mb-3 p-3" style="background-color: var(--color-background); border-radius: var(--border-radius-sm); border: 1px solid var(--color-border); padding: 15px;">
-                <div class="d-flex align-center" style="justify-content: center; gap: 50px;">
-                    <div>
-                        <strong style="color: var(--color-primary);">Période :</strong> <?= htmlspecialchars($moisAffichage) ?>
-                    </div>
-                    <div>
-                        <strong style="color: var(--color-primary);">Situation :</strong> 
-                        <span class="btn <?= ($laFiche['idEtat'] == 'VA' || $laFiche['idEtat'] == 'RB') ? 'btn-success' : 'btn-warning' ?>" style="padding: 3px 8px; font-size: 0.8rem; border-radius: 12px; pointer-events: none; margin-left: 5px;">
-                            <?= htmlspecialchars($laFiche['etatLibelle']) ?>
-                        </span>
-                    </div>
+        <div class="card-saas-body">
+            <div style="display: grid; grid-template-columns: repeat(4, 1fr) 200px; gap: 1rem; margin-bottom: 2rem;">
+                <div style="background: #f8fafc; padding: 1.2rem; border-radius: 12px; text-align: center; border: 1px solid var(--border-color);">
+                    <small style="text-transform: uppercase; font-weight: 700; color: var(--text-muted); font-size: 0.65rem;">Repas</small>
+                    <div style="font-size: 1.5rem; font-weight: 800; color: var(--text-main);"><?= $repas ?></div>
                 </div>
-            </div>
-
-            <h3 class="mt-3 mb-2" style="font-size: 1.2rem; color: #555;">Détails des frais au forfait</h3>
-            
-            <div class="table-responsive">
-                <table>
-                    <thead>
-                        <tr>
-                            <th class="text-center">Repas midi</th>
-                            <th class="text-center">Nuitée</th>
-                            <th class="text-center">Etape</th>
-                            <th class="text-center">Km</th>
-                            <th class="text-center">Dernière modif.</th>
-                            <th class="text-center">Remboursement</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr>
-                            <td class="text-center"><?= htmlspecialchars($repas) ?></td>
-                            <td class="text-center"><?= htmlspecialchars($nuitee) ?></td>
-                            <td class="text-center"><?= htmlspecialchars($etape) ?></td>
-                            <td class="text-center"><?= htmlspecialchars($km) ?></td>
-                            <td class="text-center"><?= htmlspecialchars(date('d/m/Y', strtotime($laFiche['dateModif']))) ?></td>
-                            <td class="text-center">
-                                <strong style="color: var(--color-primary); font-size: 1.1rem;">
-                                    <?php 
-                                    // LOGIQUE CORRIGÉE : On affiche le montant si la fiche est validée ou remboursée
-                                    if ($laFiche['idEtat'] === 'VA' || $laFiche['idEtat'] === 'RB' || !empty($laFiche['montantValide'])) {
-                                        echo htmlspecialchars($laFiche['montantValide'] ?? '0.00') . ' €';
-                                    } else {
-                                        echo '<i style="color: #999;">En attente</i>';
-                                    }
-                                    ?>
-                                </strong>
-                            </td>
-                        </tr>
-                    </tbody>
-                </table>
+                <div style="background: #f8fafc; padding: 1.2rem; border-radius: 12px; text-align: center; border: 1px solid var(--border-color);">
+                    <small style="text-transform: uppercase; font-weight: 700; color: var(--text-muted); font-size: 0.65rem;">Nuitées</small>
+                    <div style="font-size: 1.5rem; font-weight: 800; color: var(--text-main);"><?= $nuitee ?></div>
+                </div>
+                <div style="background: #f8fafc; padding: 1.2rem; border-radius: 12px; text-align: center; border: 1px solid var(--border-color);">
+                    <small style="text-transform: uppercase; font-weight: 700; color: var(--text-muted); font-size: 0.65rem;">Étape</small>
+                    <div style="font-size: 1.5rem; font-weight: 800; color: var(--text-main);"><?= $etape ?></div>
+                </div>
+                <div style="background: #f8fafc; padding: 1.2rem; border-radius: 12px; text-align: center; border: 1px solid var(--border-color);">
+                    <small style="text-transform: uppercase; font-weight: 700; color: var(--text-muted); font-size: 0.65rem;">KM</small>
+                    <div style="font-size: 1.5rem; font-weight: 800; color: var(--text-main);"><?= $km ?></div>
+                </div>
+                <div style="background: var(--primary); padding: 1.2rem; border-radius: 12px; text-align: center; color: white; box-shadow: 0 4px 12px rgba(0,86,179,0.2);">
+                    <small style="text-transform: uppercase; font-weight: 700; font-size: 0.65rem; opacity: 0.8;">Total estimé</small>
+                    <div style="font-size: 1.5rem; font-weight: 900;"><?= number_format($laFiche['montantTotal'] ?? 0, 2, ',', ' ') ?> €</div>
+                </div>
             </div>
 
             <?php if (!empty($laFiche['cheminJustificatif'])): ?>
-            <div class="mt-4" style="background: #f8f9fa; border-radius: 8px; border: 1px solid #ddd; padding: 25px;">
-                <h4 style="color: var(--color-primary); margin-bottom: 20px;">
-                    <i class="fas fa-paperclip"></i> Vos justificatifs joints :
-                </h4>
-                <div class="d-flex" style="gap: 20px; flex-wrap: wrap;">
+                <h3 style="font-size: 0.85rem; font-weight: 800; text-transform: uppercase; color: var(--text-muted); margin-bottom: 1rem;">📸 Justificatifs numériques</h3>
+                <div style="display: flex; gap: 1.2rem; flex-wrap: wrap; background: #f1f5f9; padding: 1.5rem; border-radius: 16px; border: 2px dashed var(--border-color);">
                     <?php 
                     $images = explode(',', $laFiche['cheminJustificatif']);
-                    foreach ($images as $img): 
-                        if(empty(trim($img))) continue;
+                    foreach ($images as $img): if(empty(trim($img))) continue;
                     ?>
-                        <div class="miniature-container" style="width: 120px; height: 120px;">
-                            <a href="index.php?uc=voirImage&nom=<?= trim($img) ?>" target="_blank">
-                                <img src="index.php?uc=voirImage&nom=<?= trim($img) ?>" 
-                                    alt="Justificatif" 
-                                    style="width: 100%; height: 100%; object-fit: cover; border-radius: 8px; border: 2px solid var(--color-primary); transition: transform 0.2s;">
-                            </a>
-                        </div>
+                        <a href="index.php?uc=voirImage&nom=<?= trim($img) ?>" target="_blank" style="width: 130px; height: 130px; border-radius: 12px; overflow: hidden; border: 2px solid white; box-shadow: var(--shadow);">
+                            <img src="index.php?uc=voirImage&nom=<?= trim($img) ?>" style="width: 100%; height: 100%; object-fit: cover;">
+                        </a>
                     <?php endforeach; ?>
                 </div>
-            </div>
+            <?php else: ?>
+                <div style="text-align: center; color: var(--text-muted); padding: 2rem; border: 1px dashed var(--border-color); border-radius: 12px;">
+                    Aucun justificatif joint à cette fiche.
+                </div>
             <?php endif; ?>
-
         </div>
     </div>
 <?php endif; ?>

@@ -1,239 +1,221 @@
-<div class="container-lg mt-2">
-    <h1 style="text-align: center; margin-bottom: 25px;">Espace Comptable</h1>
+<?php
+/**
+ * Vue : Tableau de bord du Comptable
+ * Intègre la Modale globale pour les confirmations et le tableau des fiches
+ */
+?>
+<div style="display: flex; flex-direction: column; gap: 2rem;">
 
-    <?php 
-    // Affichage des messages de succès
-    if (isset($_GET['success'])): 
-    ?>
-        <div style='background-color: var(--color-success); color: white; padding: 15px; border-radius: var(--border-radius-md); box-shadow: var(--box-shadow); text-align: center; margin-bottom: 20px;'>
-            <?php if ($_GET['success'] === 'fiche'): ?>
-                <strong>Succès :</strong> La fiche a bien été mise à jour !
-            <?php elseif ($_GET['success'] === 'paiement'): ?>
-                <strong>Succès :</strong> <?= htmlspecialchars($_GET['nb'] ?? '0') ?> fiche(s) validée(s) ont bien été mises en paiement (Remboursées).
+    <div style="display: flex; gap: 2rem; align-items: flex-start;">
+        <div style="width: 350px;">
+            <div class="card-saas" style="height: auto;">
+                <div class="card-saas-header">
+                    <h2 style="margin: 0; font-size: 1.1rem; font-weight: 800;">🔍 Recherche de fiche</h2>
+                </div>
+                <div class="card-saas-body">
+                    <form action="index.php?uc=comptable&action=voirTableauBord" method="post" id="formChoix">
+                        <div class="form-group" style="margin-bottom: 1.5rem;">
+                            <label>Visiteur</label>
+                            <select name="lstVisiteur" onchange="this.form.submit()" style="width: 100%; padding: 0.8rem; border: 2px solid var(--border-color); border-radius: 10px; font-weight: 600; cursor: pointer;">
+                                <option value="">Sélectionner un visiteur...</option>
+                                <?php foreach ($lesVisiteurs as $v): ?>
+                                    <option value="<?= $v['id'] ?>" <?= ($idVisiteurSel == $v['id']) ? 'selected' : '' ?>>
+                                        <?= htmlspecialchars($v['nom'] . ' ' . $v['prenom']) ?>
+                                    </option>
+                                <?php endforeach; ?>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Mois</label>
+                            <select name="lstMois" onchange="this.form.submit()" style="width: 100%; padding: 0.8rem; border: 2px solid var(--border-color); border-radius: 10px; font-weight: 600; cursor: pointer;" <?= empty($lesMois) ? 'disabled' : '' ?>>
+                                <?php if(empty($lesMois)): ?>
+                                    <option>Aucun mois disponible</option>
+                                <?php else: ?>
+                                    <?php foreach ($lesMois as $m): ?>
+                                        <option value="<?= $m['anneeMois'] ?>" <?= ($moisSel == $m['anneeMois']) ? 'selected' : '' ?>>
+                                            <?= substr($m['anneeMois'], 4, 2) . '/' . substr($m['anneeMois'], 0, 4) ?>
+                                        </option>
+                                    <?php endforeach; ?>
+                                <?php endif; ?>
+                            </select>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <?php if ($peutMettreEnPaiement && !empty($fichesValidees)): ?>
+            <div class="card-saas" style="height: auto; border: 2px solid var(--success); margin-top: 1.5rem;">
+                <div class="card-saas-body" style="text-align: center;">
+                    <h3 style="font-size: 1.1rem; margin-bottom: 10px; color: var(--success); font-weight: 800;">Mise en paiement</h3>
+                    <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 15px;">
+                        <strong><?= count($fichesValidees) ?></strong> fiche(s) en attente de paiement.
+                    </p>
+                    <form method="post" action="index.php?uc=comptable&action=mettreEnPaiement" id="formPaiementGlobal1">
+                        <input type="hidden" name="csrf_token" value="<?= $_SESSION['csrf_token'] ?>">
+                        <button type="button" class="btn-main" style="width: 100%; background: var(--success);" onclick="showGsbConfirm('💳 Paiement global', 'Confirmez-vous la mise en paiement globale de TOUTES les fiches validées ?', () => document.getElementById('formPaiementGlobal1').submit());">
+                            Mettre en paiement
+                        </button>
+                    </form>
+                </div>
+            </div>
             <?php endif; ?>
         </div>
-    <?php endif; ?>
 
-    <div class="card mb-3">
-        <h2 class="mb-3">Validation des frais par visiteur</h2>
-
-        <form action="index.php?uc=comptable&action=voirTableauBord" method="post" id="formChoixVisiteur" class="mb-3">
-            <div class="d-flex" style="gap: 20px; max-width: 600px;">
-                <div class="form-group" style="flex: 1;">
-                    <label for="lstVisiteur">Choisir le visiteur :</label>
-                    <select name="lstVisiteur" id="lstVisiteur" onchange="document.getElementById('formChoixVisiteur').submit();">
-                        <option value="">-- Sélectionnez un visiteur --</option>
-                        <?php foreach ($lesVisiteurs as $unVisiteur): ?>
-                            <option value="<?= htmlspecialchars($unVisiteur['id']) ?>" <?= ($idVisiteurSel == $unVisiteur['id']) ? 'selected' : '' ?>>
-                                <?= htmlspecialchars($unVisiteur['nom'] . ' ' . $unVisiteur['prenom']) ?>
-                            </option>
-                        <?php endforeach; ?>
-                    </select>
-                </div>
-
-                <div class="form-group" style="flex: 1;">
-                    <label for="lstMois">Mois :</label>
-                    <select name="lstMois" id="lstMois" onchange="document.getElementById('formChoixVisiteur').submit();" <?= empty($lesMois) ? 'disabled' : '' ?>>
-                        <option value="">-- Sélectionnez un mois --</option>
-                        <?php foreach ($lesMois as $unMois): 
-                            $affichageMois = substr($unMois['anneeMois'], 4, 2) . '/' . substr($unMois['anneeMois'], 0, 4);
-                        ?>
-                            <option value="<?= htmlspecialchars($unMois['anneeMois']) ?>" <?= ($moisSel == $unMois['anneeMois']) ? 'selected' : '' ?>>
-                                <?= htmlspecialchars($affichageMois) ?>
-                            </option>
-                        <?php endforeach; ?>
-                    </select>
-                </div>
-            </div>
-        </form>
-
-        <?php if ($laFiche): ?>
-        <form action="index.php?uc=comptable&action=validerFraisSend" method="post">
-            <input type="hidden" name="idVisiteur" value="<?= htmlspecialchars($idVisiteurSel) ?>">
-            <input type="hidden" name="anneeMois" value="<?= htmlspecialchars($moisSel) ?>">
-            <input type="hidden" name="csrf_token" value="<?= $_SESSION['csrf_token'] ?>">
-
-            <h3 class="mt-3 mb-2" style="font-size: 1.2rem; color: #555;">Frais au forfait</h3>
-            <div class="table-responsive">
-                <table>
-                    <thead>
-                        <tr>
-                            <th>Repas midi</th>
-                            <th>Nuitée</th>
-                            <th>Etape</th>
-                            <th>Km</th>
-                            <th style="width: 450px;">Situation de la fiche</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr>
-                            <td><input type="number" name="repas" value="<?= htmlspecialchars($repas) ?>" style="width: 70px;"></td>
-                            <td><input type="number" name="nuitee" value="<?= htmlspecialchars($nuitee) ?>" style="width: 70px;"></td>
-                            <td><input type="number" name="etape" value="<?= htmlspecialchars($etape) ?>" style="width: 70px;"></td>
-                            <td><input type="number" name="km" value="<?= htmlspecialchars($km) ?>" style="width: 70px;"></td>
-                            <td>
-                                <div class="d-flex align-center" style="gap: 15px; flex-wrap: nowrap; white-space: nowrap;">
-                                    <div>
-                                        <input type="radio" id="valide" name="situation" value="VA" <?= ($laFiche['idEtat'] == 'VA') ? 'checked' : '' ?>>
-                                        <label for="valide" style="display:inline; font-weight:600; margin-left:5px; color: var(--color-success);">Validée</label>
-                                    </div>
-                                    <div>
-                                        <input type="radio" id="nonvalide" name="situation" value="NV" <?= ($laFiche['idEtat'] == 'NV') ? 'checked' : '' ?>>
-                                        <label for="nonvalide" style="display:inline; font-weight:600; margin-left:5px; color: var(--color-danger);">Non Valide (À corriger)</label>
-                                    </div>
-                                    <div>
-                                        <input type="radio" id="encours" name="situation" value="CR" <?= ($laFiche['idEtat'] == 'CR' || $laFiche['idEtat'] == 'CL') ? 'checked' : '' ?>>
-                                        <label for="encours" style="display:inline; font-weight:normal; margin-left:5px;">En cours / Fermée</label>
-                                    </div>
-                                </div>
-                            </td>
-                        </tr>
-                    </tbody>
-                </table>
-            </div>
-
-            <?php if (!empty($laFiche['cheminJustificatif'])): ?>
-                <div class="mt-3" style="padding: 20px; background-color: #fdfdfd; border-radius: 8px; border: 1px solid #eee;">
-                    <h4 style="color: var(--color-primary); margin-bottom: 15px;">Documents joints :</h4>
-                    <div class="d-flex" style="gap: 20px; flex-wrap: wrap;">
-                        <?php 
-                        $images = explode(',', $laFiche['cheminJustificatif']);
-                        foreach ($images as $img): 
-                            if(empty(trim($img))) continue;
-                        ?>
-                            <div style="text-align: center;">
-                                <a href="index.php?uc=voirImage&nom=<?= trim($img) ?>" target="_blank">
-                                    <img src="index.php?uc=voirImage&nom=<?= trim($img) ?>" 
-                                        alt="Justificatif"
-                                        style="width: 120px; height: 120px; object-fit: cover; border: 2px solid var(--color-primary); border-radius: var(--border-radius-md); box-shadow: var(--box-shadow-light); transition: transform 0.2s;">
-                                </a>
-                            </div>
-                        <?php endforeach; ?>
-                    </div>
-                </div>
-            <?php endif; ?>
-
-            <div class="mt-3">
-                <div class="d-flex align-center justify-between" style="gap: 10px; margin-bottom: 15px;">
-                    <div class="d-flex align-center" style="gap: 10px;">
-                        <label for="nbJustificatifs" style="margin-bottom:0;">Nb Justificatifs :</label>
-                        <input type="number" id="nbJustificatifs" name="nbJustificatifs" value="<?= htmlspecialchars($nbJustificatifs) ?>" style="width: 80px;">
-                    </div>
-                    
-                    <?php if ($peutValider): ?>
-                        <button type="submit" class="btn btn-primary">💾 Enregistrer la validation</button>
-                    <?php endif; ?>
+        <div class="card-saas" style="flex: 1;">
+            <?php if ($laFiche): ?>
+                <div class="card-saas-header">
+                    <h2 style="margin: 0; font-size: 1.2rem; font-weight: 800;">Détail de la fiche</h2>
+                    <span class="badge-etat" style="background: var(--primary); color: white;">
+                        <?= htmlspecialchars($laFiche['etatLibelle']) ?>
+                    </span>
                 </div>
                 
-                <?php if (!$peutValider): ?>
-                    <div style="color: var(--color-danger); font-weight: 500; padding: 12px; border: 1px solid currentColor; border-radius: 5px; background-color: rgba(220, 53, 69, 0.05); font-size: 0.9rem; line-height: 1.4;">
-                        <?php if ($moisSel >= date('Ym')): ?>
-                            <i class="fas fa-info-circle"></i> ⏳ <strong>Action impossible :</strong> Cette fiche concerne le mois en cours. Vous ne pourrez la valider qu'à partir du 10 du mois prochain.
-                        <?php elseif (date('d') < 10 || date('d') > 20): ?>
-                            <i class="fas fa-exclamation-triangle"></i> ⏳ <strong>Hors délai :</strong> La validation n'est autorisée qu'entre le 10 et le 20 du mois.
-                        <?php endif; ?>
+                <form action="index.php?uc=comptable&action=validerFraisSend" method="post" style="display: flex; flex-direction: column; flex: 1;">
+                    <input type="hidden" name="csrf_token" value="<?= $_SESSION['csrf_token'] ?>">
+                    <input type="hidden" name="idVisiteur" value="<?= htmlspecialchars($idVisiteurSel) ?>">
+                    <input type="hidden" name="anneeMois" value="<?= htmlspecialchars($moisSel) ?>">
+                    
+                    <div class="card-saas-body">
+                        <h3 style="font-size: 0.85rem; text-transform: uppercase; color: var(--text-muted); margin-bottom: 15px;">Frais au forfait</h3>
+                        <div style="display: grid; grid-template-columns: repeat(4, 1fr) auto; gap: 1.5rem; margin-bottom: 2.5rem; background: #f8fafc; padding: 1.5rem; border-radius: 12px; border: 1px solid var(--border-color); align-items: end;">
+                            <div class="form-group" style="margin-bottom: 0;"><label>Repas midi</label><input type="number" name="repas" value="<?= htmlspecialchars($repas) ?>" min="0" <?= !$peutValider ? 'readonly style="background:#e2e8f0; color:#64748b;"' : '' ?>></div>
+                            <div class="form-group" style="margin-bottom: 0;"><label>Nuitées</label><input type="number" name="nuitee" value="<?= htmlspecialchars($nuitee) ?>" min="0" <?= !$peutValider ? 'readonly style="background:#e2e8f0; color:#64748b;"' : '' ?>></div>
+                            <div class="form-group" style="margin-bottom: 0;"><label>Étape</label><input type="number" name="etape" value="<?= htmlspecialchars($etape) ?>" min="0" <?= !$peutValider ? 'readonly style="background:#e2e8f0; color:#64748b;"' : '' ?>></div>
+                            <div class="form-group" style="margin-bottom: 0;"><label>Kilomètres</label><input type="number" name="km" value="<?= htmlspecialchars($km) ?>" min="0" <?= !$peutValider ? 'readonly style="background:#e2e8f0; color:#64748b;"' : '' ?>></div>
+                            
+                            <div style="background: var(--primary); padding: 0.8rem 1.5rem; border-radius: 10px; text-align: center; color: white; box-shadow: 0 4px 12px rgba(0,86,179,0.2); height: 46px; display: flex; flex-direction: column; justify-content: center;">
+                                <span style="font-size: 0.65rem; text-transform: uppercase; font-weight: 700; opacity: 0.9; margin-bottom: 2px;">Montant Total</span>
+                                <span style="font-size: 1.2rem; font-weight: 900;"><?= isset($laFiche['montantTotal']) ? number_format($laFiche['montantTotal'], 2, ',', ' ') . ' €' : '0,00 €' ?></span>
+                            </div>
+                        </div>
+
+                        <div style="display: grid; grid-template-columns: 200px 1fr; gap: 2rem;">
+                            <div class="form-group">
+                                <label>Justificatifs déclarés</label>
+                                <input type="number" name="nbJustificatifs" value="<?= htmlspecialchars($laFiche['nbJustificatifs']) ?>" min="0" <?= !$peutValider ? 'readonly style="background:#e2e8f0; color:#64748b;"' : '' ?> style="font-size: 2rem; text-align: center; height: 70px;">
+                            </div>
+                            
+                            <div>
+                                <label style="font-weight: 700; font-size: 0.75rem; text-transform: uppercase; color: var(--text-muted); margin-bottom: 0.6rem; display: block;">Pièces jointes numériques</label>
+                                <div style="background: #f1f5f9; border: 2px dashed var(--border-color); border-radius: 12px; padding: 1rem; min-height: 120px; display: flex; gap: 1rem; flex-wrap: wrap;">
+                                    <?php if (!empty($laFiche['cheminJustificatif'])): 
+                                        foreach (explode(',', $laFiche['cheminJustificatif']) as $img): 
+                                            $img = trim($img); if(empty($img)) continue; ?>
+                                        <a href="index.php?uc=voirImage&nom=<?= $img ?>" target="_blank" style="width: 90px; height: 90px; border-radius: 8px; overflow: hidden; border: 2px solid var(--primary); display: block; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
+                                            <img src="index.php?uc=voirImage&nom=<?= $img ?>" style="width: 100%; height: 100%; object-fit: cover; transition: transform 0.2s;" onmouseover="this.style.transform='scale(1.1)'" onmouseout="this.style.transform='scale(1)'">
+                                        </a>
+                                    <?php endforeach; else: ?>
+                                        <p style="color: var(--text-muted); width: 100%; text-align: center; align-self: center; font-style: italic;">Aucun justificatif joint</p>
+                                    <?php endif; ?>
+                                </div>
+                            </div>
+                        </div>
                     </div>
-                <?php endif; ?>
-            </div>
-        </form>
-        <?php elseif ($idVisiteurSel && !$moisSel): ?>
-            <div style="background-color: #f8d7da; color: #842029; padding: 15px; border-radius: 5px; margin-top: 20px;">
-                Ce visiteur n'a aucune fiche de frais.
-            </div>
-        <?php endif; ?>
+
+                    <?php if ($peutValider): ?>
+                        <div style="padding: 1.5rem 2rem; border-top: 1px solid var(--border-color); background: #f8fafc; display: flex; justify-content: flex-end; align-items: center; gap: 1.5rem;">
+                            <div class="form-group" style="margin: 0; display: flex; align-items: center; gap: 10px;">
+                                <label style="margin: 0;">Action :</label>
+                                <select name="situation" style="padding: 0.8rem 1.5rem; border-radius: 8px; border: 2px solid var(--border-color); font-weight: 700; cursor: pointer; outline: none;">
+                                    <option value="VA" <?= $laFiche['idEtat'] == 'VA' ? 'selected' : '' ?>>✅ Valider la fiche</option>
+                                    <option value="CR" <?= $laFiche['idEtat'] == 'CR' ? 'selected' : '' ?>>⏳ Maintenir en saisie</option>
+                                </select>
+                            </div>
+                            <button type="button" class="btn-main" onclick="showGsbConfirm('💾 Enregistrement', 'Voulez-vous vraiment appliquer ces modifications à la fiche ?', () => this.form.submit());">Enregistrer</button>
+                        </div>
+                    <?php else: ?>
+                        <div style="padding: 1.5rem 2rem; border-top: 1px solid var(--border-color); background: #fef3c7; text-align: center; color: #92400e; font-size: 0.95rem; font-weight: 600;">
+                            ⚠️ Cette fiche ne peut pas être modifiée actuellement (Hors délai de validation ou déjà traitée).
+                        </div>
+                    <?php endif; ?>
+                </form>
+            <?php else: ?>
+                <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; color: var(--text-muted); padding: 4rem;">
+                    <div style="font-size: 4rem; opacity: 0.2; margin-bottom: 1rem;">🗂️</div>
+                    <p style="font-size: 1.1rem; font-weight: 600;">Veuillez sélectionner un visiteur et un mois</p>
+                </div>
+            <?php endif; ?>
+        </div>
     </div>
 
-    <div class="card" style="background-color: var(--color-background); border: 1px dashed var(--color-border); text-align: center; margin-bottom: 20px;">
-        <h3 style="color: #555; margin-bottom: 15px;">Action globale</h3>
-        <p style="color: #666; margin-bottom: 20px;">Permet de passer toutes les fiches actuellement "Validées" en état "Remboursé".</p>
-        
-        <form method="post" action="index.php?uc=comptable&action=mettreEnPaiement">
-            <input type="hidden" name="csrf_token" value="<?= $_SESSION['csrf_token'] ?>">
+    <div class="card-saas" style="height: auto;">
+        <div class="card-saas-header" style="background-color: rgba(16, 185, 129, 0.05); border-bottom: 2px solid var(--success);">
+            <h2 style="margin: 0; font-size: 1.2rem; font-weight: 800; color: var(--success);">💳 Fiches Validées en attente de paiement</h2>
             
-            <?php if (!$peutMettreEnPaiement): ?>
-                <div style="color: var(--color-danger); font-weight: 600; margin-top: 10px;">
-                    ⏳ Bloqué : La mise en paiement s'effectue à partir du 20 du mois.
+            <?php if ($peutMettreEnPaiement && !empty($fichesValidees)): ?>
+                <form method="post" action="index.php?uc=comptable&action=mettreEnPaiement" style="margin: 0;" id="formPaiementGlobal2">
+                    <input type="hidden" name="csrf_token" value="<?= $_SESSION['csrf_token'] ?>">
+                    <button type="button" class="btn-main" style="background: var(--success);" onclick="showGsbConfirm('💳 Paiement global', 'Confirmez-vous la mise en paiement globale de TOUTES les fiches listées ci-dessous ?', () => document.getElementById('formPaiementGlobal2').submit());">
+                        Mettre en paiement (<?= count($fichesValidees) ?>)
+                    </button>
+                </form>
+            <?php else: ?>
+                <span style="font-size: 0.85rem; color: var(--text-muted); font-weight: 600;">
+                    <?= empty($fichesValidees) ? 'Aucune fiche en attente' : 'La mise en paiement globale n\'est possible qu\'à partir du 20 du mois.' ?>
+                </span>
+            <?php endif; ?>
+        </div>
+        
+        <div class="card-saas-body">
+            <?php if (empty($fichesValidees)): ?>
+                <div style="text-align: center; color: var(--text-muted); font-style: italic; padding: 2rem;">
+                    Toutes les fiches validées ont été traitées.
                 </div>
             <?php else: ?>
-                <button type="submit" class="btn btn-success" style="padding: 12px 25px; font-size: 1.1rem;" onclick="return confirm('Procéder à la mise en paiement globale ?');">
-                    💳 Mettre en paiement toutes les fiches validées
-                </button>
-            <?php endif; ?>
-        </form>
-    </div>
-
-    <div class="card mb-3">
-        <h3 style="color: var(--color-primary); margin-bottom: 15px; font-size: 1.3rem;">📋 Liste des fiches en attente de paiement</h3>
-        
-        <?php if (empty($fichesValidees)): ?>
-            <div class="text-center p-3" style="background-color: var(--color-background); border-radius: 8px; color: #666;">
-                <p>Aucune fiche n'est actuellement à l'état "Validée".</p>
-            </div>
-        <?php else: ?>
-            <div class="table-responsive">
-                <table>
+                <table style="margin: 0;">
                     <thead>
                         <tr>
                             <th>Visiteur</th>
-                            <th class="text-center">Mois</th>
-                            <th class="text-center">Montant calculé</th>
-                            <th class="text-center">Action</th>
+                            <th>Période</th>
+                            <th>Montant Total</th>
+                            <th>État</th>
                         </tr>
                     </thead>
                     <tbody>
                         <?php foreach ($fichesValidees as $fv): 
                             $moisAffiche = substr($fv['anneeMois'], 4, 2) . '/' . substr($fv['anneeMois'], 0, 4);
+                            $montant = isset($fv['montantTotal']) ? number_format($fv['montantTotal'], 2, ',', ' ') . ' €' : '0,00 €';
                         ?>
                         <tr>
-                            <td style="font-weight: 500;"><?= htmlspecialchars($fv['nom'] . ' ' . $fv['prenom']) ?></td>
-                            <td class="text-center"><?= $moisAffiche ?></td>
-                            <td class="text-center">
-                                <strong style="color: var(--color-primary);">
-                                    <?php 
-                                    // CORRECTION LIGNE 190 : On utilise montantTotal calculé dynamiquement par le Model
-                                    echo htmlspecialchars($fv['montantTotal'] ?? '0.00') . ' €'; 
-                                    ?>
-                                </strong>
-                            </td>
-                            <td class="text-center">
-                                <a href="index.php?uc=comptable&action=voirTableauBord&lstVisiteur=<?= $fv['idVisiteur'] ?>&lstMois=<?= $fv['anneeMois'] ?>" class="btn btn-warning" style="padding: 5px 12px; font-size: 0.85rem;">Voir la fiche</a>
-                            </td>
+                            <td style="font-weight: 700;"><?= htmlspecialchars($fv['nom'] . ' ' . $fv['prenom']) ?></td>
+                            <td><?= $moisAffiche ?></td>
+                            <td><strong style="color: var(--primary);"><?= $montant ?></strong></td>
+                            <td><span class="badge-etat" style="background: rgba(16, 185, 129, 0.15); color: var(--success);">Validée</span></td>
                         </tr>
                         <?php endforeach; ?>
                     </tbody>
                 </table>
-            </div>
-        <?php endif; ?>
+            <?php endif; ?>
+        </div>
     </div>
+
 </div>
 
 <script>
-// Logique AJAX pour la validation
-const formValide = document.querySelector('form[action*="validerFraisSend"]');
-if(formValide) {
-    formValide.addEventListener('submit', function(e) {
-        e.preventDefault();
-        const formData = new FormData(this);
-        const btn = this.querySelector('button[type="submit"]');
-        const originalText = btn.innerHTML;
+document.addEventListener('DOMContentLoaded', function() {
+    <?php if (isset($_GET['err'])): ?>
+        <?php if ($_GET['err'] === 'hors_delai_val'): ?>
+            showGsbModal("❌ Action impossible", "La modification et la validation d'une fiche ne sont possibles qu'entre le 10 et le 20 du mois.", "danger");
+        <?php elseif ($_GET['err'] === 'hors_delai_paiement'): ?>
+            showGsbModal("❌ Action impossible", "La mise en paiement globale n'est possible qu'à partir du 20 du mois.", "danger");
+        <?php elseif ($_GET['err'] === 'csrf'): ?>
+            showGsbModal("❌ Erreur de sécurité", "Votre session a expiré ou la requête est invalide.", "danger");
+        <?php endif; ?>
         
-        btn.innerHTML = "⏳ Enregistrement...";
-        btn.disabled = true;
+        window.history.replaceState({}, document.title, "index.php?uc=comptable&action=voirTableauBord" + 
+            "<?= $idVisiteurSel ? '&lstVisiteur='.$idVisiteurSel : '' ?>" + 
+            "<?= $moisSel ? '&lstMois='.$moisSel : '' ?>");
 
-        fetch(this.action, {
-            method: 'POST',
-            body: formData
-        })
-        .then(response => {
-            btn.innerHTML = "✅ Enregistré !";
-            btn.style.backgroundColor = "var(--color-success)";
-            setTimeout(() => {
-                btn.innerHTML = originalText;
-                btn.style.backgroundColor = "";
-                btn.disabled = false;
-            }, 2000);
-        })
-        .catch(error => alert("Erreur de connexion."));
-    });
-}
+    <?php elseif (isset($_GET['success'])): ?>
+        <?php if ($_GET['success'] === 'fiche_validee'): ?>
+            showGsbModal("✅ Sauvegarde réussie", "Les modifications de la fiche ont bien été enregistrées.", "success");
+        <?php elseif ($_GET['success'] === 'paiement_ok'): ?>
+            showGsbModal("✅ Paiement effectué", "<strong><?= isset($_GET['nb']) ? (int)$_GET['nb'] : 0 ?></strong> fiche(s) ont été passées en paiement avec succès.", "success");
+        <?php endif; ?>
+        
+        window.history.replaceState({}, document.title, "index.php?uc=comptable&action=voirTableauBord" + 
+            "<?= $idVisiteurSel ? '&lstVisiteur='.$idVisiteurSel : '' ?>" + 
+            "<?= $moisSel ? '&lstMois='.$moisSel : '' ?>");
+    <?php endif; ?>
+});
 </script>

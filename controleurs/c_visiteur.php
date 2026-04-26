@@ -7,14 +7,11 @@ $action = isset($_REQUEST['action']) ? $_REQUEST['action'] : 'voirListe';
 
 switch ($action) {
     case 'add':
-        // 1. Logique d'initialisation pour une fiche vierge
         $idVisiteur = $_SESSION['id'];
         $mois = date('m');
         $annee = date('Y');
         $nbJust = 0;
         $repas = 0; $nuitee = 0; $etape = 0; $km = 0;
-        
-        // ON INITIALISE $laFiche A NULL POUR ÉVITER L'ERREUR DANS LA VUE
         $laFiche = null;
         
         include 'vues/visiteur/v_gestion_fiche.php';
@@ -22,8 +19,6 @@ switch ($action) {
 
     case 'edit':
         $idVisiteur = $_SESSION['id'];
-        
-        // Sécurité : on vérifie que anneeMois est bien présent dans l'URL
         $anneeMois = isset($_GET['anneeMois']) ? $_GET['anneeMois'] : null;
         
         if (!$anneeMois) {
@@ -34,13 +29,9 @@ switch ($action) {
         $annee = substr($anneeMois, 0, 4);
         $mois = substr($anneeMois, 4, 2);
         
-        // On récupère la fiche pour avoir 'cheminJustificatif'
         $laFiche = $modeleFiche->getFiche($idVisiteur, $anneeMois);
-        
-        // Récupération des frais
         $lesFrais = $modeleFiche->getLignesForfait($idVisiteur, $anneeMois);
         
-        // Sécurisation : on initialise à 0 si les lignes n'existent pas encore
         $repas = 0; $nuitee = 0; $etape = 0; $km = 0;
         
         foreach ($lesFrais as $ligne) {
@@ -62,7 +53,7 @@ switch ($action) {
 
         $idVisiteur = $_SESSION['id'];
         $anneeMois = $_POST['annee'] . $_POST['mois'];
-        $nbJustDeclares = (int)$_POST['nbJustificatifs']; // Nouveau champ récupéré
+        $nbJustDeclares = (int)$_POST['nbJustificatifs'];
         
         // 1. Gestion des nouveaux fichiers
         $nomsFichiers = [];
@@ -78,14 +69,22 @@ switch ($action) {
             }
         }
 
-        // 2. Récupérer les images déjà existantes pour faire le total
+        // 2. CORRECTION MAJEURE : Nettoyage strict des images existantes depuis la BDD
         $ficheActuelle = $modeleFiche->getFiche($idVisiteur, $anneeMois);
-        $imagesExistantes = !empty($ficheActuelle['cheminJustificatif']) ? explode(',', $ficheActuelle['cheminJustificatif']) : [];
+        $imagesExistantes = [];
+        
+        if (!empty($ficheActuelle['cheminJustificatif'])) {
+            $rawImages = explode(',', $ficheActuelle['cheminJustificatif']);
+            foreach ($rawImages as $img) {
+                $imgClean = trim($img);
+                if (!empty($imgClean)) { // On évite les chaînes vides "fantômes"
+                    $imagesExistantes[] = $imgClean;
+                }
+            }
+        }
         
         // Fusion des anciennes et nouvelles images
         $toutesLesImages = array_merge($imagesExistantes, $nomsFichiers);
-        $nbImagesReelles = count($toutesLesImages);
-
         $nbImagesReelles = count($toutesLesImages);
 
         // 3. VÉRIFICATION DE COHÉRENCE STRICTE
@@ -95,17 +94,17 @@ switch ($action) {
                     : "trop élevé (attendu : $nbJustDeclares, reçu : $nbImagesReelles)";
                     
             die("<div class='container mt-3'>
-                    <div class='card' style='border-color: var(--color-danger);'>
-                        <h3 style='color: var(--color-danger);'>❌ Erreur de cohérence</h3>
-                        <p>Le nombre de justificatifs joints est $message.</p>
-                        <a href='javascript:history.back()' class='btn btn-primary'>Retourner au formulaire</a>
+                    <div class='card' style='border-color: #ef4444; padding: 2rem; text-align: center; border-radius: 12px;'>
+                        <h3 style='color: #ef4444; margin-bottom: 1rem;'>❌ Erreur de cohérence du Serveur</h3>
+                        <p style='margin-bottom: 2rem;'>Le nombre de justificatifs joints est $message.</p>
+                        <a href='javascript:history.back()' style='background: #0056b3; color: white; padding: 0.8rem 2rem; border-radius: 8px; text-decoration: none; font-weight: bold;'>Retourner au formulaire</a>
                     </div>
                 </div>");
         }
 
+        // 4. Enregistrement (si c'est vide, on passe NULL pour forcer le vidage en base)
         $listeChemins = !empty($toutesLesImages) ? implode(',', $toutesLesImages) : null;
 
-        // 4. Enregistrement (on utilise le nombre déclaré par l'utilisateur comme demandé)
         $modeleFiche->upsertFiche($idVisiteur, $anneeMois, $nbJustDeclares, 'CR', $listeChemins);
         
         // Enregistrement des frais forfaitisés
@@ -119,14 +118,11 @@ switch ($action) {
         break;
         
     case 'suivis':
-        // 1. Récupération des paramètres
         $idVisiteur = $_REQUEST['id'];
         $anneeMois = $_REQUEST['anneeMois'];
 
-        // 2. Le Contrôleur interroge le Modèle
         $laFiche = $modeleFiche->getFicheWithEtat($idVisiteur, $anneeMois);
 
-        // Sécurité si l'URL a été modifiée manuellement
         if (!$laFiche) {
             $erreur = "Fiche introuvable.";
             include 'vues/visiteur/v_suivis_fiche.php';
@@ -135,7 +131,6 @@ switch ($action) {
 
         $lesLignes = $modeleFiche->getLignesForfait($idVisiteur, $anneeMois);
 
-        // 3. Traitement de la logique métier
         $repas = 0; $nuitee = 0; $etape = 0; $km = 0;
         foreach ($lesLignes as $ligne) {
             switch ($ligne['idForfait']) {
@@ -146,15 +141,12 @@ switch ($action) {
             }
         }
 
-        // Formatage pour l'affichage
         $moisAffichage = substr($anneeMois, 4, 2) . '/' . substr($anneeMois, 0, 4);
 
-        // 4. Appel de la Vue
         include 'vues/visiteur/v_suivis_fiche.php';
         break;
 
     case 'delete':
-        // 1. Le Contrôleur vérifie la sécurité
         if (!isset($_REQUEST['token']) || $_REQUEST['token'] !== $_SESSION['csrf_token']) {
             die("<div class='container mt-3'><h3 style='color:red;'>Erreur de sécurité CSRF.</h3></div>");
         }
@@ -162,25 +154,19 @@ switch ($action) {
         $idVisiteur = $_REQUEST['id'];
         $anneeMois = $_REQUEST['mois'];
 
-        // Formatage de la date (ex: 03/2026 -> 202603)
         $mois = substr($anneeMois, 0, 2);
         $annee = substr($anneeMois, 3, 5);
         $anneeMoisFormate = $annee . $mois;
 
-        // 2. Le Contrôleur donne l'ordre au Modèle de supprimer la donnée en base
         $modeleFiche->deleteFiche($idVisiteur, $anneeMoisFormate);
 
-        // 3. Le Contrôleur redirige l'utilisateur
         header('Location: index.php?uc=visiteur&action=voirListe');
         exit();
         break;
             
     case 'voirListe':
     default:
-        // 1. Le Contrôleur demande les données au Modèle
         $lesFiches = $modeleFiche->getFichesByVisiteur($_SESSION['id']);
-        
-        // 2. Le Contrôleur appelle la Vue et lui transmet la variable $lesFiches
         include 'vues/visiteur/v_liste_fiche.php';
         break;
 }

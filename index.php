@@ -1,4 +1,7 @@
 <?php
+// Démarre la temporisation de sortie pour éviter l'erreur "headers already sent"
+ob_start(); 
+
 // === INITIALISATION ET SÉCURITÉ ===
 session_start([
   'cookie_httponly' => true,

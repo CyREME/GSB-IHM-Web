@@ -1,46 +1,49 @@
-<div class="card" style="background-color: var(--color-background); border: 1px dashed var(--color-border); text-align: center; margin-bottom: 20px;">
-  <h3 style="color: #555; margin-bottom: 15px;">Archivage global</h3>
-  <p style="color: #666; margin-bottom: 20px;">Permet de passer toutes les fiches actuellement "Remboursées" en état "Clôturé" afin de les archiver définitivement.</p>
-  
-  <form method="post" action="index.php?uc=administrateur&action=cloturerFiche">
-    <input type="hidden" name="csrf_token" value="<?= $_SESSION['csrf_token'] ?>">
-    <button type="submit" class="btn btn-primary" style="padding: 12px 25px; font-size: 1.1rem;" onclick="return confirm('Archiver toutes ces fiches ?');">
-      📦 Clôturer les fiches remboursées
-    </button>
-  </form>
-</div>
-
-<div class="card">
-  <h3 style="color: var(--color-primary); margin-bottom: 15px; font-size: 1.3rem;">📋 Fiches en attente de clôture</h3>
-  
-  <?php if (empty($fichesRemboursees)): ?>
-    <div class="text-center p-3" style="background-color: var(--color-background); border-radius: 8px; color: #666;">
-      <p>Aucune fiche à l'état "Remboursée" en attente de clôture.</p>
+<?php
+/**
+ * Vue : Bloc d'archivage des fiches remboursées
+ */
+?>
+<div class="card-saas" style="border: 2px solid var(--primary); height: auto;">
+    <div class="card-saas-header" style="background-color: rgba(0, 86, 179, 0.05);">
+        <h2 style="margin: 0; font-size: 1.2rem; font-weight: 800; color: var(--primary);">📦 Archivage global des fiches remboursées</h2>
+        
+        <?php if (!empty($fichesRemboursees)): ?>
+            <form method="post" action="index.php?uc=administrateur&action=cloturerFiche" id="formClotureGlobal" style="margin: 0;">
+                <input type="hidden" name="csrf_token" value="<?= $_SESSION['csrf_token'] ?>">
+                <button type="button" class="btn-main" style="padding: 0.8rem 2rem;" onclick="showGsbConfirm('📦 Archivage', 'Confirmez-vous l\'archivage de TOUTES ces fiches (Cette action est définitive) ?', () => document.getElementById('formClotureGlobal').submit());">
+                    Archiver les fiches (<?= count($fichesRemboursees) ?>)
+                </button>
+            </form>
+        <?php endif; ?>
     </div>
-  <?php else: ?>
-    <div class="table-responsive">
-      <table>
-        <thead>
-          <tr>
-            <th>Visiteur</th>
-            <th class="text-center">Mois</th>
-            <th class="text-center">Montant remboursé</th>
-          </tr>
-        </thead>
-        <tbody>
-          <?php foreach ($fichesRemboursees as $fr): 
-            $moisAffiche = substr($fr['anneeMois'], 4, 2) . '/' . substr($fr['anneeMois'], 0, 4);
-            // Correction ici : on affiche 0.00 € si le montant est null
-            $montant = ($fr['montantValide'] !== null) ? htmlspecialchars($fr['montantValide']) . ' €' : '0.00 €';
-          ?>
-          <tr>
-            <td style="font-weight: 500;"><?= htmlspecialchars($fr['nom'] . ' ' . $fr['prenom']) ?></td>
-            <td class="text-center"><?= $moisAffiche ?></td>
-            <td class="text-center"><strong style="color: var(--color-primary);"><?= $montant ?></strong></td>
-          </tr>
-          <?php endforeach; ?>
-        </tbody>
-      </table>
+    
+    <div class="card-saas-body">
+        <?php if (empty($fichesRemboursees)): ?>
+            <div style="text-align: center; color: var(--text-muted); font-style: italic; padding: 1rem;">Aucune fiche "Remboursée" en attente d'archivage.</div>
+        <?php else: ?>
+            <table style="margin: 0;">
+                <thead>
+                    <tr>
+                        <th>Visiteur</th>
+                        <th>Période</th>
+                        <th>Montant remboursé</th>
+                        <th>État actuel</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php foreach ($fichesRemboursees as $fr): 
+                        $moisAffiche = substr($fr['anneeMois'], 4, 2) . '/' . substr($fr['anneeMois'], 0, 4);
+                        $montant = isset($fr['montantTotal']) ? number_format($fr['montantTotal'], 2, ',', ' ') . ' €' : '0,00 €';
+                    ?>
+                    <tr>
+                        <td style="font-weight: 700;"><?= htmlspecialchars($fr['nom'] . ' ' . $fr['prenom']) ?></td>
+                        <td><?= $moisAffiche ?></td>
+                        <td><strong style="color: var(--primary);"><?= $montant ?></strong></td>
+                        <td><span class="badge-etat" style="background: rgba(0, 86, 179, 0.1); color: var(--primary);">Remboursée</span></td>
+                    </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+        <?php endif; ?>
     </div>
-  <?php endif; ?>
 </div>

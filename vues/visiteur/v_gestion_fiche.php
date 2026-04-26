@@ -1,216 +1,130 @@
-<div class="container-md">
-    <div class="card">
-        <h2 class="text-center mb-3">Saisie d'une fiche de frais</h2>
+<?php
+/**
+ * Vue : Saisie de fiche de frais (Visiteur)
+ * Correction : Nettoyage radical des inputs pour éviter les envois fantômes
+ */
+?>
+<div class="card-saas">
+    <div class="card-saas-header">
+        <h2 style="margin:0; font-size:1.2rem; font-weight: 800;">📝 Saisie de frais : <span style="color: var(--primary);"><?= htmlspecialchars($mois) ?>/<?= htmlspecialchars($annee) ?></span></h2>
+        <div style="text-align: right; font-size: 0.8rem; color: var(--text-muted); font-weight: 600;">JPG uniquement • Max 2Mo</div>
+    </div>
 
-        <form id="formFiche" action="index.php?uc=visiteur&action=addSend" method="post" enctype="multipart/form-data">
+    <form id="formFiche" action="index.php?uc=visiteur&action=addSend" method="post" enctype="multipart/form-data" style="display: contents;">
+        <input type="hidden" name="csrf_token" value="<?= $_SESSION['csrf_token'] ?>">
+        <input type="hidden" name="mois" value="<?= htmlspecialchars($mois) ?>">
+        <input type="hidden" name="annee" value="<?= htmlspecialchars($annee) ?>">
 
-            <input type="hidden" name="csrf_token" value="<?= $_SESSION['csrf_token'] ?>">
-            
-            <h3 class="mt-2 mb-2" style="font-size: 1.2rem; color: #555;">Période d'engagement</h3>
-            <div class="form-grid">
-                <div class="form-group">
-                    <label for="mois">Mois (2 chiffres) :</label>
-                    <input type="number" id="mois" name="mois" value="<?php echo htmlspecialchars($mois); ?>" required min="1" max="12">
-                </div>
-                <div class="form-group">
-                    <label for="annee">Année (4 chiffres) :</label>
-                    <input type="number" id="annee" name="annee" value="<?php echo htmlspecialchars($annee); ?>" required min="2020">
-                </div>
+        <div class="card-saas-body">
+            <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 2rem; margin-bottom: 2.5rem; background: #f8fafc; padding: 2rem; border-radius: 12px; border: 1px solid var(--border-color);">
+                <div class="form-group"><label>🍽️ Repas midi</label><input type="number" name="repas" value="<?= htmlspecialchars($repas) ?>" min="0" required></div>
+                <div class="form-group"><label>🛏️ Nuitées</label><input type="number" name="nuitee" value="<?= htmlspecialchars($nuitee) ?>" min="0" required></div>
+                <div class="form-group"><label>🚩 Étape</label><input type="number" name="etape" value="<?= htmlspecialchars($etape) ?>" min="0" required></div>
+                <div class="form-group"><label>🚗 Kilomètres</label><input type="number" name="km" value="<?= htmlspecialchars($km) ?>" min="0" required></div>
             </div>
 
-            <hr class="mb-3 mt-2" style="border: 0; border-top: 1px solid var(--color-border);">
-
-            <h3 class="mb-2" style="font-size: 1.2rem; color: #555;">Frais au forfait</h3>
-            <div class="form-grid">
-                <div class="form-group">
-                    <label for="repas">Repas midi :</label>
-                    <input type="number" id="repas" name="repas" value="<?php echo htmlspecialchars($repas); ?>" required min="0">
-                </div>
-                <div class="form-group">
-                    <label for="nuitee">Nuitées :</label>
-                    <input type="number" id="nuitee" name="nuitee" value="<?php echo htmlspecialchars($nuitee); ?>" required min="0">
-                </div>
-                <div class="form-group">
-                    <label for="etape">Etape :</label>
-                    <input type="number" id="etape" name="etape" value="<?php echo htmlspecialchars($etape); ?>" required min="0">
-                </div>
-                <div class="form-group">
-                    <label for="km">Km :</label>
-                    <input type="number" id="km" name="km" value="<?php echo htmlspecialchars($km); ?>" required min="0">
-                </div>
-                
-                <div class="form-group form-full-width">
-                    <label style="font-weight: bold; color: var(--color-primary); margin-bottom: 10px; display: block;">
-                        📋 Justificatifs enregistrés et nouveaux (JPG uniquement, max 2Mo)
-                    </label>
-
-                    <div class="form-group" style="margin-bottom: 20px;">
-                        <label for="nbJustificatifs" style="font-weight: bold;">Nombre de justificatifs papier déclarés :</label>
-                        <input type="number" id="nbJustificatifs" name="nbJustificatifs" 
-                            value="<?= htmlspecialchars($laFiche['nbJustificatifs'] ?? 0) ?>" 
-                            min="0" required style="width: 100px;">
+            <div style="display: grid; grid-template-columns: 350px 1fr; gap: 3rem;">
+                <div style="display: flex; flex-direction: column; gap: 1.5rem;">
+                    <div style="background: white; border: 3px solid var(--primary); padding: 2rem; border-radius: 16px; text-align: center;">
+                        <label style="color: var(--primary); font-size: 0.9rem; font-weight: 800; margin-bottom: 1rem; display:block;">Nombre déclaré</label>
+                        <input type="number" id="nbJustificatifs" name="nbJustificatifs" value="<?= htmlspecialchars($laFiche['nbJustificatifs'] ?? 0) ?>" min="0" required style="font-size: 3rem; text-align: center; border: none; color: var(--primary); font-weight: 900; background: transparent; width:100%;">
                     </div>
-                    
-                    <div class="zone-upload-justificatifs">
+                    <button type="submit" class="btn-main"><span>💾 Enregistrer la fiche</span></button>
+                </div>
+
+                <div style="display: flex; flex-direction: column;">
+                    <label style="font-weight: 800; font-size: 0.85rem; text-transform: uppercase; color: var(--text-main); margin-bottom: 15px;">📸 Justificatifs numériques joints</label>
+                    <div id="zone-miniatures-grid" style="background: #f1f5f9; border: 3px dashed var(--border-color); border-radius: 16px; padding: 1.5rem; min-height: 180px; display: flex; gap: 1.2rem; flex-wrap: wrap;">
                         
-                        <?php
-                        $anneeMoisFiche = $annee . $mois;
-                        if (isset($laFiche) && !empty($laFiche['cheminJustificatif'])): 
-                            $imagesExistantes = explode(',', $laFiche['cheminJustificatif']);
-                            foreach ($imagesExistantes as $img): 
-                                $img = trim($img);
-                                if(empty($img)) continue;
-                        ?>
-                            <div id="container_<?= md5($img) ?>" class="miniature-container">
-                                <a href="index.php?uc=voirImage&nom=<?= htmlspecialchars($img) ?>" target="_blank" title="Cliquez pour agrandir">
-                                    <img src="index.php?uc=voirImage&nom=<?= htmlspecialchars($img) ?>" alt="Justificatif">
-                                </a>
-                                
-                                <button type="button" class="btn-suppr-miniature" 
-                                        onclick="confirmerSuppressionExistante('<?= htmlspecialchars($img) ?>', '<?= md5($img) ?>', '<?= $anneeMoisFiche ?>')" 
-                                        title="Supprimer définitivement">&times;</button>
+                        <?php if (isset($laFiche) && !empty($laFiche['cheminJustificatif'])): 
+                            foreach (explode(',', $laFiche['cheminJustificatif']) as $img): 
+                                $img = trim($img); if(empty($img)) continue; ?>
+                            <div id="container_<?= md5($img) ?>" class="miniature-gsb">
+                                <a href="index.php?uc=voirImage&nom=<?= $img ?>" target="_blank"><img src="index.php?uc=voirImage&nom=<?= $img ?>" style="border: 2px solid var(--primary);"></a>
+                                <button type="button" class="btn-del" onclick="supprimerExistante('<?= $img ?>', '<?= md5($img) ?>', '<?= $annee.$mois ?>')">✕</button>
                             </div>
-                        <?php
-                            endforeach;
-                        endif;
-                        ?>
+                        <?php endforeach; endif; ?>
 
-                        <div id="liste_nouvelles_images" style="display: flex; gap: 15px; flex-wrap: wrap;"></div>
+                        <div id="liste_nouvelles_images" style="display: contents;"></div>
 
-                        <div class="btn-ajouter-miniature" onclick="document.getElementById('input_justificatifs').click()">
-                            <span>+</span>
-                            <input type="file" id="input_justificatifs" accept="image/jpeg" multiple style="display: none;">
+                        <div onclick="document.getElementById('input_gsb_selection').click()" style="width: 110px; height: 110px; display: flex; align-items: center; justify-content: center; background: white; border: 2.5px solid var(--border-color); border-radius: 12px; cursor: pointer; color: var(--primary); font-size: 3rem;">+
+                            <input type="file" id="input_gsb_selection" accept="image/jpeg" multiple style="display: none;">
                         </div>
                     </div>
-
                     <div id="container_inputs_caches"></div>
                 </div>
             </div>
-
-            <div class="text-center mt-3">
-                <button type="submit" class="btn btn-primary" style="width: 250px;">💾 Soumettre la fiche</button>
-            </div>
-        </form>
-    </div>
+        </div>
+    </form>
 </div>
 
+<style>
+.miniature-gsb { width: 110px; height: 110px; position: relative; }
+.miniature-gsb img { width: 100%; height: 100%; object-fit: cover; border-radius: 10px; transition: transform 0.2s; }
+.miniature-gsb:hover img { transform: scale(1.05); }
+.btn-del { position: absolute; top: -8px; right: -8px; background: #ef4444; color: white; border: 2px solid white; border-radius: 50%; width: 26px; height: 26px; cursor: pointer; font-weight: 900; display: flex; align-items: center; justify-content: center; z-index: 5; }
+</style>
 
 <script>
-    const inputFichier = document.getElementById('input_justificatifs');
+    const inputSelection = document.getElementById('input_gsb_selection');
     const zoneNouvelles = document.getElementById('liste_nouvelles_images');
-    let fichiersAEnvoyer = []; // Stocke uniquement les NOUVEAUX fichiers
+    let fichiersAEnvoyer = [];
 
-    // --- GESTION DES NOUVELLES IMAGES (JS) ---
-    inputFichier.addEventListener('change', function() {
-        const nouveauxFichiers = Array.from(inputFichier.files);
-        
-        nouveauxFichiers.forEach(fichier => {
-            // Vérification stricte du format (JPG) et du poids (2Mo)
-            if (fichier.type === "image/jpeg" && fichier.size <= 2 * 1024 * 1024) {
-                fichiersAEnvoyer.push(fichier);
-                afficherMiniatureNouvelle(fichier, fichiersAEnvoyer.length - 1);
-            } else {
-                alert("Le fichier " + fichier.name + " est trop lourd (>2Mo) ou n'est pas un JPG.");
-            }
-        });
-        majInputsCaches();
+    // Gestion de la sélection
+    inputSelection.addEventListener('change', function() {
+        Array.from(this.files).forEach(f => { if (f.type === "image/jpeg" && f.size <= 2*1024*1024) fichiersAEnvoyer.push(f); });
+        this.value = ""; // Vider l'input physique immédiatement pour éviter les résidus
+        rafraichirNouveaux();
     });
 
-    function afficherMiniatureNouvelle(fichier, index) {
-        const reader = new FileReader();
-        reader.onload = function(e) {
-            const div = document.createElement('div');
-            div.className = "miniature-container nouvelle";
-            div.style = "position: relative; width: 100px; height: 100px; flex-shrink: 0;";
-            div.innerHTML = `
-                <img src="${e.target.result}" style="width: 100%; height: 100%; object-fit: cover; border-radius: 8px; border: 2px solid var(--color-border); box-shadow: var(--box-shadow-light);">
-                <button type="button" class="btn-suppr-miniature" onclick="supprimerNouvelleImage(${index})" title="Enlever ce fichier de la liste">
-                    &times;
-                </button>
-            `;
-            zoneNouvelles.appendChild(div);
-        };
-        reader.readAsDataURL(fichier);
-    }
-
-    function supprimerNouvelleImage(index) {
-        fichiersAEnvoyer.splice(index, 1);
-        rafraichirInterfaceNouvelle();
-    }
-
-    function rafraichirInterfaceNouvelle() {
+    function rafraichirNouveaux() {
         zoneNouvelles.innerHTML = "";
-        fichiersAEnvoyer.forEach((f, i) => afficherMiniatureNouvelle(f, i));
-        majInputsCaches();
+        fichiersAEnvoyer.forEach((f, idx) => {
+            const url = URL.createObjectURL(f);
+            const div = document.createElement('div');
+            div.className = "miniature-gsb";
+            div.innerHTML = `<a href="${url}" target="_blank"><img src="${url}" style="border: 2px solid #10b981;"></a>
+                             <button type="button" class="btn-del" onclick="supprimerNouvelle(${idx})">✕</button>`;
+            zoneNouvelles.appendChild(div);
+        });
+        majInputs();
     }
 
-    // Synchronisation avec le formulaire HTML
-    function majInputsCaches() {
+    function supprimerNouvelle(idx) { 
+        fichiersAEnvoyer.splice(idx, 1); 
+        rafraichirNouveaux(); 
+    }
+
+    function majInputs() {
         const container = document.getElementById('container_inputs_caches');
-        container.innerHTML = "";
+        container.innerHTML = ""; // VIDAGE SYSTÉMATIQUE POUR ÉVITER LES FANTÔMES
         
         if (fichiersAEnvoyer.length > 0) {
             const dt = new DataTransfer();
             fichiersAEnvoyer.forEach(f => dt.items.add(f));
-            
-            const realInput = document.createElement('input');
-            realInput.type = "file";
-            realInput.name = "justificatif[]";
-            realInput.files = dt.files;
-            realInput.style.display = "none";
-            realInput.multiple = true;
-            container.appendChild(realInput);
+            const inp = document.createElement('input');
+            inp.type = "file"; inp.name = "justificatif[]"; 
+            inp.files = dt.files; inp.style.display = "none"; inp.multiple = true;
+            container.appendChild(inp);
         }
     }
 
-    // --- GESTION DES IMAGES EXISTANTES (PHP + AJAX) ---
-    function confirmerSuppressionExistante(nomImage, idHtml, anneeMois) {
-        if (confirm("Voulez-vous vraiment supprimer définitivement ce justificatif du serveur ? Cette action est irréversible.")) {
-            
-            // Appel AJAX au contrôleur PHP
-            fetch(`index.php?uc=supprimerImageExistante&nomImage=${nomImage}&anneeMois=${anneeMois}`)
-                .then(response => response.json())
-                .then(data => {
-                    if (data.success) {
-                        // Suppression visuelle de la miniature
-                        const container = document.getElementById('container_' + idHtml);
-                        if (container) {
-                            container.style.transition = 'opacity 0.3s, transform 0.3s';
-                            container.style.opacity = '0';
-                            container.style.transform = 'scale(0)';
-                            setTimeout(() => container.remove(), 300);
-                        }
-                    } else {
-                        alert("Erreur lors de la suppression du fichier : " + data.error);
-                    }
-                })
-                .catch(error => {
-                    alert("Erreur réseau : Impossible de contacter le serveur.");
-                    console.error('Error:', error);
-                });
+    function supprimerExistante(nom, id, am) {
+        if (confirm("Supprimer définitivement ?")) {
+            fetch(`index.php?uc=supprimerImageExistante&nomImage=${nom}&anneeMois=${am}`)
+                .then(r => r.json()).then(data => { if (data.success) document.getElementById('container_' + id).remove(); });
         }
     }
 
-
-    // --- VALIDATION DE LA COHÉRENCE DU NOMBRE DE PIÈCES ---
     document.getElementById('formFiche').addEventListener('submit', function(e) {
-        // 1. Récupérer le nombre déclaré par l'utilisateur
         const nbAttendu = parseInt(document.getElementById('nbJustificatifs').value);
+        const nbReel = document.querySelectorAll('.miniature-gsb').length; // Comptage réel à l'écran
         
-        // 2. Compter le nombre réel de miniatures présentes
-        const nbReel = document.querySelectorAll('.miniature-container').length;
-
-        // 3. Comparaison stricte
         if (nbReel !== nbAttendu) {
-            // On bloque l'envoi
-            e.preventDefault();
-
-            if (nbReel < nbAttendu) {
-                alert("⚠️ Cohérence impossible : Vous avez déclaré " + nbAttendu + " justificatif(s) mais vous n'en avez joint que " + nbReel + ".\n\nVeuillez ajouter les images manquantes ou rectifier le nombre déclaré.");
-            } else {
-                alert("⚠️ Cohérence impossible : Vous avez joint " + nbReel + " image(s) alors que vous n'en avez déclaré que " + nbAttendu + ".\n\nVeuillez supprimer les images en trop ou rectifier le nombre déclaré.");
-            }
+            e.preventDefault(); // Bloquer l'envoi
+            const diff = Math.abs(nbAttendu - nbReel);
+            const detail = (nbReel < nbAttendu) ? `Il manque <strong>${diff}</strong> justificatif(s).` : `Vous avez joint <strong>${diff}</strong> justificatif(s) en trop.`;
+            showGsbModal("Erreur de cohérence", `Déclaré : ${nbAttendu}<br>Joints : ${nbReel}<br><br>${detail}`, "danger");
         }
     });
-
 </script>
