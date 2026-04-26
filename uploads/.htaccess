@@ -1,0 +1,19 @@
+# ------------------------------------------------------------------------------
+# FICHIER DE SÉCURITÉ GSB - PROTECTION DES JUSTIFICATIFS
+# ------------------------------------------------------------------------------
+
+# 1. INTERDICTION D'ACCÈS DIRECT
+# Cette directive bloque toute tentative de consultation des fichiers via une URL directe 
+# (ex: http://localhost/GSB/uploads/image.jpg). Elle protège les données sensibles 
+# contre les utilisateurs non connectés ou malveillants.
+Deny from all
+
+# 2. FONCTIONNEMENT AVEC L'APPLICATION
+# Bien que l'accès public soit coupé, le serveur (PHP) conserve un accès local.
+# L'application utilise le contrôleur 'c_image.php' pour lire le contenu des fichiers
+# et les renvoyer au navigateur après avoir vérifié la session de l'utilisateur.
+# Cela garantit qu'un visiteur ne peut voir QUE ses propres justificatifs.
+
+# 3. PRÉVENTION DU LISTAGE DE RÉPERTOIRE
+# Empêche l'affichage de la liste des fichiers si l'index est consulté.
+Options -Indexes

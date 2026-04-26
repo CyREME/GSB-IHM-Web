@@ -1,0 +1,167 @@
+/*
+ * Fichier de style complet pour GSB
+ * Ergonomie : Interface fixe "Single Page View"
+ */
+
+/* --- VARIABLES & THEME --- */
+:root {
+  --color-primary: #0056b3;
+  --color-primary-darker: #004494;
+  --color-success: #198754;
+  --color-danger: #dc3545;
+  --color-warning: #ffc107;
+  --color-text: #333;
+  --color-text-light: #fff;
+  --color-background: #f4f7f6;
+  --color-white: #fff;
+  --color-border: #ddd;
+  
+  --font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --border-radius-md: 8px;
+  --box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+  --transition-speed: 0.3s;
+}
+
+/* --- RESET & STRUCTURE FIXE --- */
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body { 
+    font-family: var(--font-family); 
+    background-color: var(--color-background); 
+    color: var(--color-text);
+    height: 100vh; /* Fixe la hauteur à la taille de l'écran */
+    width: 100vw;
+    overflow: hidden; /* Empêche le scroll de la page entière */
+    display: flex;
+    flex-direction: column;
+}
+
+/* --- HEADER COMPACT (60px) --- */
+header {
+  background: var(--color-white);
+  padding: 0 20px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+  height: 60px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+}
+
+.header-content {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+}
+
+.header-left, .header-center, .header-right { flex: 1; }
+.header-center { text-align: center; }
+.header-right { display: flex; justify-content: flex-end; align-items: center; gap: 15px; }
+
+header .logo img { height: 40px; vertical-align: middle; }
+
+/* --- CONTENEUR PRINCIPAL DYNAMIQUE --- */
+main.container {
+    flex-grow: 1; /* Prend tout l'espace entre le header et le bas */
+    height: calc(100vh - 60px); 
+    display: flex;
+    flex-direction: column;
+    padding: 15px;
+    max-width: 1200px;
+    margin: 0 auto;
+    width: 100%;
+}
+
+/* --- CARD COMPACTE --- */
+.card {
+    background: var(--color-white);
+    padding: 15px;
+    border-radius: var(--border-radius-md);
+    box-shadow: var(--box-shadow);
+    margin-bottom: 10px;
+    flex-shrink: 0; /* Empêche les formulaires de se ratatiner */
+}
+
+h2, h3 { margin-bottom: 10px; color: var(--color-primary); font-size: 1.1rem; }
+
+/* --- TABLEAUX AVEC SCROLL INTERNE --- */
+.table-responsive {
+    flex-grow: 1; /* Le tableau utilise l'espace restant pour scroller */
+    overflow-y: auto; /* Active le scroll uniquement ici */
+    background: var(--color-white);
+    border-radius: var(--border-radius-md);
+    border: 1px solid var(--color-border);
+}
+
+table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+
+/* Rend l'en-tête du tableau toujours visible lors du scroll */
+table thead { 
+    position: sticky; 
+    top: 0; 
+    background-color: var(--color-primary); 
+    color: var(--color-white); 
+    z-index: 10; 
+}
+
+table th, table td { padding: 8px 12px; text-align: left; border-bottom: 1px solid #eee; }
+table tbody tr:nth-child(even) { background-color: #fafafa; }
+table tbody tr:hover { background-color: #f1f1f1; }
+
+/* --- FORMULAIRES EN GRILLE --- */
+.form-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr); /* 3 colonnes pour réduire la hauteur */
+    gap: 10px;
+}
+
+.form-group { margin-bottom: 5px; }
+label { display: block; margin-bottom: 3px; font-weight: 500; font-size: 0.85rem; color: #555; }
+
+input[type="text"], input[type="password"], input[type="number"], input[type="date"], select {
+  width: 100%; padding: 6px 10px; border: 1px solid var(--color-border);
+  border-radius: 4px; font-size: 0.9rem;
+}
+
+/* --- BOUTONS --- */
+.btn, button, input[type="submit"] {
+  display: inline-block; padding: 8px 16px; border: none; border-radius: 4px;
+  color: var(--color-white); font-size: 0.9rem; font-weight: 500; cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.btn-primary { background-color: var(--color-primary); }
+.btn-success { background-color: var(--color-success); }
+.btn-danger { background-color: var(--color-danger); }
+.btn-warning { background-color: var(--color-warning); color: #333; }
+
+.btn:hover { transform: translateY(-1px); filter: brightness(92%); }
+
+/* --- GESTION DES MINIATURES --- */
+.zone-upload-justificatifs {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    border: 1px solid var(--color-border);
+    padding: 10px;
+    border-radius: var(--border-radius-md);
+    background: #fafafa;
+    align-items: center;
+}
+
+.miniature-container {
+    position: relative;
+    width: 60px; /* Plus petit pour l'ergonomie */
+    height: 60px;
+}
+
+.miniature-container img {
+    width: 100%; height: 100%; object-fit: cover;
+    border-radius: 4px; border: 1px solid var(--color-primary);
+}
+
+.btn-suppr-miniature {
+    position: absolute; top: -5px; right: -5px;
+    background: var(--color-danger); width: 18px; height: 18px;
+    font-size: 12px; border-radius: 50%; color: white;
+}
