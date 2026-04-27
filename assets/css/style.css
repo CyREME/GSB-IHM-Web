@@ -13,19 +13,24 @@
     --warning: #f59e0b;
 }
 
+/* Couleurs primaires dynamiques selon le rôle */
 body.role-C { --primary: #0d9488; }
 body.role-A { --primary: #4f46e5; }
 
 /* --- STRUCTURE PRINCIPALE --- */
-* { margin: 0; padding: 0; box-sizing: border-box; }
+* { 
+    margin: 0; 
+    padding: 0; 
+    box-sizing: border-box; 
+}
 
 body {
     font-family: 'Inter', system-ui, sans-serif;
     background-color: var(--bg-app);
-    height: 100vh;
-    overflow: hidden;
+    min-height: 100vh;
     display: flex;
     flex-direction: column;
+    overflow-y: auto; /* Permet le défilement si le contenu dépasse */
 }
 
 header {
@@ -36,17 +41,20 @@ header {
     flex-shrink: 0;
     display: flex;
     align-items: center;
+    position: sticky;
+    top: 0;
+    z-index: 1000;
 }
 
 main.container {
     flex: 1;
     display: flex;
     flex-direction: column;
-    padding: 1.5rem 2rem;
+    padding: 2rem;
     max-width: 1400px;
     margin: 0 auto;
     width: 100%;
-    overflow: hidden;
+    padding-bottom: 4rem; /* Évite que le contenu soit collé en bas */
 }
 
 /* --- COMPOSANT CARD SAAS --- */
@@ -58,7 +66,8 @@ main.container {
     display: flex;
     flex-direction: column;
     width: 100%;
-    height: 100%;
+    height: auto;
+    margin-bottom: 2rem;
 }
 
 .card-saas-header {
@@ -71,7 +80,7 @@ main.container {
 }
 
 .card-saas-body {
-    padding: 2rem;
+    padding: 2.5rem; /* Espace interne augmenté pour aérer les formulaires */
     overflow-y: auto;
     flex: 1;
 }
@@ -89,22 +98,36 @@ main.container {
 }
 
 #gsb-modal {
-    background: white; width: 90%; max-width: 500px;
-    border-radius: 20px; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.3);
-    overflow: hidden; transform: translateY(20px); transition: transform 0.3s ease;
+    background: white; 
+    width: 90%; 
+    max-width: 500px;
+    border-radius: 20px; 
+    box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.3);
+    overflow: hidden; 
+    transform: translateY(20px); 
+    transition: transform 0.3s ease;
 }
 
 .modal-header {
-    padding: 1.5rem; color: white; font-weight: 800;
-    display: flex; align-items: center; gap: 15px; font-size: 1.2rem;
+    padding: 1.5rem; 
+    color: white; 
+    font-weight: 800;
+    display: flex; 
+    align-items: center; 
+    gap: 15px; 
+    font-size: 1.2rem;
 }
 
-/* CORRECTION : Cercle blanc pour visibilité maximale de la croix */
 #modal-icon {
-    display: inline-flex; align-items: center; justify-content: center;
-    width: 36px; height: 36px; border-radius: 50%;
+    display: inline-flex; 
+    align-items: center; 
+    justify-content: center;
+    width: 36px; 
+    height: 36px; 
+    border-radius: 50%;
     background: white;
-    font-size: 1.3rem; font-weight: 900;
+    font-size: 1.3rem; 
+    font-weight: 900;
     box-shadow: 0 2px 6px rgba(0,0,0,0.15);
 }
 
@@ -112,26 +135,182 @@ main.container {
 .modal-success #modal-icon { color: var(--success); }
 .modal-warning #modal-icon { color: var(--warning); }
 
-.modal-body { padding: 2.5rem 2rem; font-size: 1rem; line-height: 1.6; color: var(--text-main); text-align: center; }
-.modal-footer { padding: 1rem 2rem 2rem; text-align: center; }
-
 .modal-danger .modal-header { background: var(--danger); }
 .modal-success .modal-header { background: var(--success); }
 .modal-warning .modal-header { background: var(--warning); }
 
-/* --- TABLEAUX MODERNES --- */
-table { width: 100%; border-collapse: collapse; }
-thead th {
-    text-align: left; padding: 12px 15px; background: #f8fafc;
-    color: var(--text-muted); font-size: 0.75rem; text-transform: uppercase;
-    font-weight: 700; border-bottom: 2px solid var(--border-color);
+.modal-body { 
+    padding: 2.5rem 2rem; 
+    font-size: 1rem; 
+    line-height: 1.6; 
+    color: var(--text-main); 
+    text-align: center; 
 }
-tbody td { padding: 15px; border-bottom: 1px solid var(--border-color); font-size: 0.9rem; }
-tbody tr:hover { background-color: #f8fafc; }
 
-/* --- BOUTONS --- */
-.btn-main { background: var(--primary); color: white; padding: 0.8rem 2rem; border-radius: 12px; font-weight: 700; border: none; cursor: pointer; transition: all 0.2s; display: inline-flex; align-items: center; justify-content: center; gap: 10px; text-decoration: none; }
-.btn-main:hover { transform: translateY(-2px); filter: brightness(1.1); }
-.badge-etat { padding: 4px 12px; border-radius: 20px; font-size: 0.75rem; font-weight: 800; }
-/* Remplacez la ligne existante par celle-ci : */
-input[type="number"], input[type="text"], input[type="password"] { width: 100%; padding: 0.8rem 1rem; border: 2px solid var(--border-color); border-radius: 10px; font-size: 1rem; font-weight: 600; }
+.modal-footer { 
+    padding: 1rem 2rem 2rem; 
+    text-align: center; 
+}
+
+/* --- TABLEAUX MODERNES --- */
+table { 
+    width: 100%; 
+    border-collapse: collapse; 
+}
+
+thead th {
+    text-align: left; 
+    padding: 12px 15px; 
+    background: #f8fafc;
+    color: var(--text-muted); 
+    font-size: 0.75rem; 
+    text-transform: uppercase;
+    font-weight: 700; 
+    border-bottom: 2px solid var(--border-color);
+}
+
+tbody td { 
+    padding: 15px; 
+    border-bottom: 1px solid var(--border-color); 
+    font-size: 0.9rem; 
+}
+
+tbody tr:hover { 
+    background-color: #f8fafc; 
+}
+
+/* --- FORMULAIRES ET BOUTONS --- */
+.form-group {
+    margin-bottom: 1.5rem;
+}
+
+.form-group label { 
+    display: block; 
+    font-size: 0.75rem; 
+    font-weight: 700; 
+    text-transform: uppercase; 
+    color: var(--text-muted); 
+    margin-bottom: 0.8rem;
+    letter-spacing: 0.05em;
+}
+
+/* Input unifié (Texte, Nombre, MDP, Date et Select) */
+input[type="number"], 
+input[type="text"], 
+input[type="password"], 
+input[type="date"], 
+select { 
+    width: 100%; 
+    padding: 1rem 1.2rem; 
+    border: 2px solid var(--border-color); 
+    border-radius: 12px; 
+    font-size: 1rem; 
+    font-weight: 600; 
+    font-family: inherit; 
+    color: var(--text-main); 
+    background-color: #ffffff;
+    transition: all 0.2s ease;
+}
+
+input:focus, select:focus {
+    outline: none;
+    border-color: var(--primary);
+    box-shadow: 0 0 0 4px rgba(0, 86, 179, 0.1);
+}
+
+.btn-main { 
+    background: var(--primary); 
+    color: white; 
+    padding: 0.8rem 2rem; 
+    border-radius: 12px; 
+    font-weight: 700; 
+    border: none; 
+    cursor: pointer; 
+    transition: all 0.2s; 
+    display: inline-flex; 
+    align-items: center; 
+    justify-content: center; 
+    gap: 10px; 
+    text-decoration: none; 
+}
+
+.btn-main:hover { 
+    transform: translateY(-2px); 
+    filter: brightness(1.1); 
+}
+
+.badge-etat { 
+    padding: 4px 12px; 
+    border-radius: 20px; 
+    font-size: 0.75rem; 
+    font-weight: 800; 
+}
+
+/* --- STRUCTURE "NO-SCROLL" --- */
+body {
+    font-family: 'Inter', system-ui, sans-serif;
+    background-color: var(--bg-app);
+    height: 100vh; /* Hauteur fixe obligatoire */
+    display: flex;
+    flex-direction: column;
+    overflow: hidden; /* Interdit le scroll global */
+}
+
+header {
+    height: 65px;
+    flex-shrink: 0; /* Empêche le header de se compresser */
+    background: var(--card-bg);
+    border-bottom: 1px solid var(--border-color);
+    padding: 0 2rem;
+    display: flex;
+    align-items: center;
+}
+
+main.container {
+    flex: 1; /* Prend tout l'espace restant */
+    display: flex;
+    flex-direction: column;
+    padding: 1.5rem;
+    max-width: 100%; /* Utilise toute la largeur pour gagner de la place */
+    overflow: hidden; /* Empêche le débordement du container */
+}
+
+/* --- COMPOSANT CARD ADAPTATIF --- */
+.card-saas {
+    background: var(--card-bg);
+    border-radius: var(--radius);
+    border: 1px solid var(--border-color);
+    display: flex;
+    flex-direction: column;
+    height: 100%; /* La carte prend 100% de la hauteur de main.container */
+    overflow: hidden;
+}
+
+.card-saas-body {
+    padding: 1.5rem; /* Réduit légèrement pour gagner de l'espace */
+    flex: 1;
+    overflow-y: auto; /* Autorise le scroll UNIQUEMENT à l'intérieur du corps du formulaire si nécessaire */
+    display: flex;
+    flex-direction: column;
+}
+
+/* --- OPTIMISATION DES FORMULAIRES POUR ÉCRAN FIXE --- */
+.form-group {
+    margin-bottom: 1rem; /* Réduit l'espace entre les champs */
+}
+
+input[type="number"], 
+input[type="text"], 
+input[type="password"], 
+input[type="date"], 
+select { 
+    padding: 0.7rem 1rem; /* Des champs un peu moins hauts pour tout faire rentrer */
+    font-size: 0.95rem;
+}
+
+/* Si vous utilisez des grilles (display: grid) dans vos formulaires */
+.grid-form {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 1rem;
+}

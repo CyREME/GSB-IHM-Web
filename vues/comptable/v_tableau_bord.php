@@ -66,7 +66,7 @@
                 <div class="card-saas-header">
                     <h2 style="margin: 0; font-size: 1.2rem; font-weight: 800;">Détail de la fiche</h2>
                     <span class="badge-etat" style="background: var(--primary); color: white;">
-                        <?= htmlspecialchars($laFiche['etatLibelle']) ?>
+                        <?= htmlspecialchars($laFiche['idEtat'] === 'CL' ? 'Clôturée' : $laFiche['etatLibelle']) ?>
                     </span>
                 </div>
                 

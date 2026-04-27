@@ -1,7 +1,6 @@
 <?php 
 /**
  * Vue : Suivi détaillé SaaS
- * Logique : Utilisation du montantTotal calculé dynamiquement
  */
 if (isset($erreur)): 
 ?>
@@ -9,12 +8,15 @@ if (isset($erreur)):
         <h3 style="color: var(--color-danger);">⚠️ <?= htmlspecialchars($erreur) ?></h3>
         <a href="index.php" class="btn-main" style="margin-top: 1rem; display: inline-flex;">Retour à l'accueil</a>
     </div>
-<?php else: ?>
+<?php else: 
+    // CORRECTION : Forcer l'affichage
+    $libelleEtat = $laFiche['idEtat'] === 'CL' ? 'Clôturée' : $laFiche['etatLibelle'];
+?>
     <div class="card-saas">
         <div class="card-saas-header">
             <h2 style="margin: 0; font-size: 1.1rem; font-weight: 800;">🔍 Détail de la fiche : <span style="color: var(--primary);"><?= htmlspecialchars($moisAffichage) ?></span></h2>
             <div class="badge-etat" style="background: var(--primary); color: white; padding: 5px 15px; border-radius: 8px; font-size: 0.8rem; font-weight: 700;">
-                <?= htmlspecialchars($laFiche['etatLibelle']) ?>
+                <?= htmlspecialchars($libelleEtat) ?>
             </div>
         </div>
 

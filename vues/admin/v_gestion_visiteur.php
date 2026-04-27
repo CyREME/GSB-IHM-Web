@@ -14,7 +14,7 @@
             <input type="hidden" name="csrf_token" value="<?= $_SESSION['csrf_token'] ?>">
             
             <div class="card-saas-body">
-                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; background: #f8fafc; padding: 2rem; border-radius: 12px; border: 1px solid var(--border-color);">
+                <div style="display: grid;grid-template-columns: 1fr 1fr;background: #f8fafc;padding: 2rem;border-radius: 12px;border: 1px solid var(--border-color);">
                     
                     <div class="form-group">
                         <label>Identifiant (ID)</label>

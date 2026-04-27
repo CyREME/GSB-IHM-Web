@@ -31,6 +31,9 @@
                         if ($fiche['idEtat'] === 'VA' || $fiche['idEtat'] === 'RB') $color = "#10b981";
                         if ($fiche['idEtat'] === 'CR') $color = "#f59e0b";
                         if ($fiche['idEtat'] === 'NV') $color = "#ef4444";
+                        
+                        // CORRECTION : Forcer l'affichage de "Clôturée" pour l'état CL
+                        $libelleEtat = $fiche['idEtat'] === 'CL' ? 'Clôturée' : ($fiche['etatLibelle'] ?? $fiche['idEtat']);
                     ?>
                     <tr>
                         <td style="font-weight: 700;"><?= htmlspecialchars($moisAffiche) ?></td>
@@ -41,7 +44,7 @@
                         </td>
                         <td>
                             <span class="badge-etat" style="background-color: <?= $color ?>15; color: <?= $color ?>;">
-                                <?= htmlspecialchars($fiche['etatLibelle'] ?? $fiche['idEtat']) ?>
+                                <?= htmlspecialchars($libelleEtat) ?>
                             </span>
                         </td>
                         <td style="text-align: right;">
